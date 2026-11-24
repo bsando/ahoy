@@ -19,24 +19,33 @@ final class SessionTitlesTests: XCTestCase {
         return url.path
     }
 
-    func testDesktopTitleFromTheAppsSessionFile() throws {
+    private func desktopFile(_ id: String, _ json: String) throws -> URL {
         let nested = dir.appendingPathComponent("account/org")
         try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
-        try Data(#"{"sessionId":"local_abc","title":"Build out the Lampkeep app","titleSource":"auto"}"#.utf8)
-            .write(to: nested.appendingPathComponent("local_abc.json"))
-        XCTAssertEqual(SessionTitles.desktopTitle(sessionId: "local_abc", under: dir), "Build out the Lampkeep app")
+        let url = nested.appendingPathComponent("\(id).json")
+        try Data(json.utf8).write(to: url)
+        return url
     }
 
-    func testDesktopTitleMissingOrEmptyIsNil() throws {
-        let nested = dir.appendingPathComponent("account/org")
-        try FileManager.default.createDirectory(at: nested, withIntermediateDirectories: true)
-        try Data(#"{"sessionId":"local_empty","title":"  "}"#.utf8).write(to: nested.appendingPathComponent("local_empty.json"))
-        XCTAssertNil(SessionTitles.desktopTitle(sessionId: "local_empty", under: dir))
-        XCTAssertNil(SessionTitles.desktopTitle(sessionId: "local_missing", under: dir))
+    func testFindsTheAppsSessionFile() throws {
+        let url = try desktopFile("local_abc", #"{"title":"x"}"#)
+        XCTAssertEqual(SessionTitles.desktopSessionFile(sessionId: "local_abc", under: dir)?.standardizedFileURL,
+                       url.standardizedFileURL)
+        XCTAssertNil(SessionTitles.desktopSessionFile(sessionId: "local_missing", under: dir))
     }
 
-    func testDesktopTitleRejectsPathLikeIds() {
-        XCTAssertNil(SessionTitles.desktopTitle(sessionId: "../../etc/passwd", under: dir))
+    func testDesktopSessionFileRejectsPathLikeIds() {
+        XCTAssertNil(SessionTitles.desktopSessionFile(sessionId: "../../etc/passwd", under: dir))
+    }
+
+    func testDesktopSessionReadsTitleAndArchived() throws {
+        let url = try desktopFile("local_abc", #"{"title":"Build out the Lampkeep app","isArchived":true}"#)
+        XCTAssertEqual(DesktopSession.read(from: url), DesktopSession(title: "Build out the Lampkeep app", isArchived: true))
+    }
+
+    func testDesktopSessionEmptyTitleIsNilAndArchivedDefaultsFalse() throws {
+        let url = try desktopFile("local_empty", #"{"title":"  "}"#)
+        XCTAssertEqual(DesktopSession.read(from: url), DesktopSession(title: nil, isArchived: false))
     }
 
     func testCustomTitleBeatsAITitleAndLatestWins() throws {

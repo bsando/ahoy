@@ -14,8 +14,8 @@ final class SessionMonitor {
     /// sessionId → the `since` of the done state that was seen. A newer `since` is unseen again.
     private var seen: [String: Date] = [:]
     private var probes: [String: Probe] = [:]
-    /// sessionId → title, looked up again whenever the session's `since` changes.
     private var titles: [String: Title] = [:]
+    private let titleQueue = DispatchQueue(label: "com.redwoodfog.ahoy.titles", qos: .utility)
     private var folderSource: DispatchSourceFileSystemObject?
     private var timer: Timer?
     private var lastSweep = Date.distantPast
@@ -27,10 +27,14 @@ final class SessionMonitor {
     }
 
     private struct Title {
-        var since: Date
-        var desktop: String?
-        var transcript: TranscriptTitles
-        var transcriptOffset: UInt64
+        var desktopFile: URL?
+        var desktopModified: Date?
+        var desktop: DesktopSession?
+        /// The `since` the transcript was last scanned for; titles only change between turns.
+        var scannedSince: Date?
+        var scanning = false
+        var transcript = TranscriptTitles()
+        var transcriptOffset: UInt64 = 0
     }
 
     private static let desktopSessions = FileManager.default.homeDirectoryForCurrentUser
@@ -50,7 +54,7 @@ final class SessionMonitor {
     }
 
     func title(for record: SessionRecord) -> String {
-        titles[record.sessionId].flatMap { $0.desktop ?? $0.transcript.best } ?? record.project
+        titles[record.sessionId].flatMap { $0.desktop?.title ?? $0.transcript.best } ?? record.project
     }
 
     func markSeen(_ sessionId: String) {
@@ -72,7 +76,9 @@ final class SessionMonitor {
 
         var nextBlocked: [SessionRecord] = [], nextDone: [SessionRecord] = [], nextWorking: [SessionRecord] = [], nextIdle: [SessionRecord] = []
         for record in store.loadAll() {
-            updateTitle(record)
+            // A session archived or deleted in the desktop app can't be jumped to; the app would
+            // open a new session instead.
+            guard !updateTitle(record) else { continue }
             let modified = Self.modificationDate(of: record.transcriptPath)
             if sweep, DisplayRules.shouldSweep(transcriptModified: modified, now: now) {
                 store.delete(record.sessionId)
@@ -95,17 +101,47 @@ final class SessionMonitor {
         idle = nextIdle.sorted { $0.since > $1.since }
     }
 
-    private func updateTitle(_ record: SessionRecord) {
-        var title = titles[record.sessionId] ?? Title(since: .distantPast, transcript: TranscriptTitles(), transcriptOffset: 0)
-        guard title.since != record.since else { return }
-        title.since = record.since
+    /// Refreshes the session's title and returns true when it's a desktop session that's gone
+    /// from the app (archived or deleted).
+    private func updateTitle(_ record: SessionRecord) -> Bool {
+        var title = titles[record.sessionId] ?? Title()
         if let id = record.host.hostSessionId {
-            title.desktop = SessionTitles.desktopTitle(sessionId: id, under: Self.desktopSessions)
+            if title.desktopFile == nil {
+                title.desktopFile = SessionTitles.desktopSessionFile(sessionId: id, under: Self.desktopSessions)
+            }
+            guard let file = title.desktopFile, let modified = Self.modificationDate(of: file.path) else {
+                title.desktopFile = nil
+                titles[record.sessionId] = title
+                return true
+            }
+            if modified != title.desktopModified {
+                title.desktopModified = modified
+                title.desktop = DesktopSession.read(from: file)
+            }
         }
-        let scan = SessionTitles.scanTranscript(record.transcriptPath, from: title.transcriptOffset, into: title.transcript)
-        title.transcript = scan.titles
-        title.transcriptOffset = scan.endOffset
+        if title.desktop?.title == nil, !title.scanning, title.scannedSince != record.since {
+            scanTranscript(for: record, title: &title)
+        }
         titles[record.sessionId] = title
+        return title.desktop?.isArchived == true
+    }
+
+    /// Transcripts can be many MB, so the scan runs off the main thread.
+    private func scanTranscript(for record: SessionRecord, title: inout Title) {
+        title.scanning = true
+        let (id, since, path, offset, current) = (record.sessionId, record.since, record.transcriptPath,
+                                                  title.transcriptOffset, title.transcript)
+        titleQueue.async { [weak self] in
+            let scan = SessionTitles.scanTranscript(path, from: offset, into: current)
+            DispatchQueue.main.async {
+                guard let self, var title = self.titles[id] else { return }
+                title.transcript = scan.titles
+                title.transcriptOffset = scan.endOffset
+                title.scannedSince = since
+                title.scanning = false
+                self.titles[id] = title
+            }
+        }
     }
 
     private func movedOn(_ record: SessionRecord) -> Bool {

@@ -1,5 +1,23 @@
 import Foundation
 
+/// What Ahoy reads from the desktop app's own session file.
+public struct DesktopSession: Equatable {
+    public var title: String?
+    public var isArchived: Bool
+
+    public init(title: String?, isArchived: Bool) {
+        self.title = title
+        self.isArchived = isArchived
+    }
+
+    public static func read(from url: URL) -> DesktopSession? {
+        guard let data = try? Data(contentsOf: url),
+              let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
+        return DesktopSession(title: SessionTitles.nonEmpty(object["title"] as? String),
+                              isArchived: object["isArchived"] as? Bool ?? false)
+    }
+}
+
 public struct TranscriptTitles: Equatable {
     public var custom: String?
     public var ai: String?
@@ -15,15 +33,13 @@ public struct TranscriptTitles: Equatable {
 /// transcript's `custom-title` (a rename) or `ai-title`.
 public enum SessionTitles {
     /// The desktop app keeps one file per session at `<root>/<account>/<org>/<local id>.json`.
-    public static func desktopTitle(sessionId: String, under root: URL) -> String? {
+    public static func desktopSessionFile(sessionId: String, under root: URL) -> URL? {
         guard sessionId.range(of: #"^local_[A-Za-z0-9-]{1,64}$"#, options: .regularExpression) != nil else { return nil }
         let fm = FileManager.default
         for account in (try? fm.contentsOfDirectory(at: root, includingPropertiesForKeys: nil)) ?? [] {
             for org in (try? fm.contentsOfDirectory(at: account, includingPropertiesForKeys: nil)) ?? [] {
                 let file = org.appendingPathComponent("\(sessionId).json")
-                guard let data = try? Data(contentsOf: file),
-                      let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { continue }
-                return nonEmpty(object["title"] as? String)
+                if fm.fileExists(atPath: file.path) { return file }
             }
         }
         return nil
@@ -55,7 +71,7 @@ public enum SessionTitles {
         return (result, offset + UInt64(complete.count))
     }
 
-    private static func nonEmpty(_ value: String?) -> String? {
+    static func nonEmpty(_ value: String?) -> String? {
         guard let trimmed = value?.trimmingCharacters(in: .whitespacesAndNewlines), !trimmed.isEmpty else { return nil }
         return trimmed
     }
