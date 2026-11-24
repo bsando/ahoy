@@ -19,14 +19,17 @@ final class NotchController {
         panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
         panel.ignoresMouseEvents = true
         panel.contentView = NSHostingView(rootView: PillView(monitor: monitor, model: model) { [weak self] in self?.tapped() })
+        // The pill can shrink under a resting cursor; re-check the hit area whenever its size changes.
+        model.onResize = { [weak self] in self?.track() }
 
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.place() }
         // A global mouse-moved monitor needs no Accessibility permission; the local one covers Ahoy being active.
-        if let global = NSEvent.addGlobalMonitorForEvents(matching: .mouseMoved, handler: { [weak self] _ in self?.track() }) {
+        let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
+        if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in self?.track() }) {
             monitors.append(global)
         }
-        if let local = NSEvent.addLocalMonitorForEvents(matching: .mouseMoved, handler: { [weak self] event in
+        if let local = NSEvent.addLocalMonitorForEvents(matching: events, handler: { [weak self] event in
             self?.track()
             return event
         }) {
@@ -38,6 +41,8 @@ final class NotchController {
     private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done, title: monitor.title) }
 
     private func place() {
+        model.expanded = false
+        panel.ignoresMouseEvents = true
         let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 }
         guard let screen,
               let geometry = NotchGeometry(screenFrame: screen.frame, safeAreaTop: screen.safeAreaInsets.top,

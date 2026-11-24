@@ -43,12 +43,13 @@ enum HookSetup {
 
         do {
             let file = SettingsFile()
-            let settings = try file.read()
-            let updated = try HookInstaller.install(into: settings, hookPath: hookPath)
-            if !settings.isEmpty {
-                _ = try file.backup(to: StateStore.defaultDirectory.deletingLastPathComponent(), now: Date())
+            try file.update { settings in
+                let updated = try HookInstaller.install(into: settings, hookPath: hookPath)
+                if !settings.isEmpty {
+                    _ = try file.backup(to: StateStore.defaultDirectory.deletingLastPathComponent(), now: Date())
+                }
+                return updated
             }
-            try file.write(updated)
             alert("Hooks installed", "New Claude Code sessions will start reporting to Ahoy.")
         } catch {
             alert("Couldn't install hooks", error.localizedDescription)
@@ -57,8 +58,7 @@ enum HookSetup {
 
     static func uninstall() {
         do {
-            let file = SettingsFile()
-            try file.write(HookInstaller.uninstall(from: try file.read()))
+            try SettingsFile().update { HookInstaller.uninstall(from: $0) }
         } catch {
             NSApp.activate(ignoringOtherApps: true)
             alert("Couldn't remove hooks", error.localizedDescription)

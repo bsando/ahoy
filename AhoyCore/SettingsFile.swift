@@ -37,9 +37,29 @@ public struct SettingsFile {
         let formatter = DateFormatter()
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
-        let destination = folder.appendingPathComponent("settings.backup-\(formatter.string(from: now)).json")
+        // The short suffix keeps two backups in the same second from colliding.
+        let suffix = UUID().uuidString.prefix(4)
+        let destination = folder.appendingPathComponent("settings.backup-\(formatter.string(from: now))-\(suffix).json")
         try FileManager.default.copyItem(at: try target(), to: destination)
         return destination
+    }
+
+    /// Reads, transforms and writes, starting over if another writer (Claude Code, say) changed the
+    /// file in between, so its edit isn't lost.
+    public func update(_ transform: ([String: Any]) throws -> [String: Any]) throws {
+        for _ in 0..<3 {
+            let before = try snapshot()
+            let updated = try transform(try read())
+            guard try snapshot() == before else { continue }
+            try write(updated)
+            return
+        }
+        throw CocoaError(.fileWriteUnknown)
+    }
+
+    private func snapshot() throws -> Data? {
+        let target = try target()
+        return FileManager.default.fileExists(atPath: target.path) ? try Data(contentsOf: target) : nil
     }
 
     public func write(_ settings: [String: Any]) throws {

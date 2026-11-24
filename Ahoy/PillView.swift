@@ -6,7 +6,10 @@ final class NotchModel {
     var geometry: NotchGeometry?
     var expanded = false
     /// The pill's drawn size, measured by SwiftUI, so the controller can hit-test exactly what's visible.
-    var drawnSize: CGSize = .zero
+    var drawnSize: CGSize = .zero {
+        didSet { if drawnSize != oldValue { onResize?() } }
+    }
+    @ObservationIgnored var onResize: (() -> Void)?
 }
 
 struct PillView: View {

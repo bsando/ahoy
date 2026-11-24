@@ -118,4 +118,37 @@ final class HookInstallerTests: XCTestCase {
         let attributes = try FileManager.default.attributesOfItem(atPath: link.path)
         XCTAssertEqual(attributes[.type] as? FileAttributeType, .typeSymbolicLink)
     }
+
+    func testBackupTwiceInOneSecondKeepsBoth() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ahoy-backup-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let settings = dir.appendingPathComponent("settings.json")
+        try Data("{}".utf8).write(to: settings)
+        let now = Date()
+        let first = try SettingsFile(url: settings).backup(to: dir, now: now)
+        let second = try SettingsFile(url: settings).backup(to: dir, now: now)
+        XCTAssertNotEqual(first, second)
+    }
+
+    func testUpdateKeepsAConcurrentEdit() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("ahoy-race-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data(#"{"theme":"light"}"#.utf8).write(to: file)
+        var calls = 0
+        try SettingsFile(url: file).update { settings in
+            calls += 1
+            if calls == 1 {
+                // Another writer lands between Ahoy's read and its write.
+                try Data(#"{"theme":"light","model":"opus"}"#.utf8).write(to: file)
+            }
+            var updated = settings
+            updated["ahoy"] = true
+            return updated
+        }
+        let written = try JSONSerialization.jsonObject(with: Data(contentsOf: file)) as? [String: Any]
+        XCTAssertEqual(written?["model"] as? String, "opus")
+        XCTAssertEqual(written?["ahoy"] as? Bool, true)
+        XCTAssertEqual(calls, 2)
+    }
 }
