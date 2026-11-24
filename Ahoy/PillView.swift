@@ -29,7 +29,7 @@ struct PillView: View {
     }
 
     private func pill(_ geometry: NotchGeometry) -> some View {
-        let expanded = model.expanded && state != .quiet
+        let expanded = model.expanded && !monitor.isEmpty
         let width = expanded ? geometry.expandedWidth(for: state) : geometry.collapsedSize(for: state).width
         return VStack(spacing: 0) {
             notchRow(geometry)

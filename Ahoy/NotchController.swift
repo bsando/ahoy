@@ -63,7 +63,8 @@ final class NotchController {
         let pill = geometry.frame(size: model.drawnSize).insetBy(dx: -2, dy: -2)
         let inside = pill.contains(NSEvent.mouseLocation)
         panel.ignoresMouseEvents = !inside
-        if inside, !model.expanded, state != .quiet {
+        // Even a quiet notch expands, so your sessions are always one hover away.
+        if inside, !model.expanded, !monitor.isEmpty {
             model.expanded = true
         } else if !inside, model.expanded {
             model.expanded = false

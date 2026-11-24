@@ -53,6 +53,8 @@ final class SessionMonitor {
         refresh()
     }
 
+    var isEmpty: Bool { blocked.isEmpty && done.isEmpty && working.isEmpty && idle.isEmpty }
+
     func title(for record: SessionRecord) -> String {
         titles[record.sessionId].flatMap { $0.desktop?.title ?? $0.transcript.best } ?? record.project
     }
