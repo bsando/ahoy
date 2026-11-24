@@ -14,6 +14,7 @@ struct SessionSections: View {
             section("Blocked", monitor.blocked, color: Color(nsColor: MenuBarIcon.orange))
             section("Done", monitor.done, color: Color(nsColor: MenuBarIcon.green))
             section("Working", monitor.working, color: secondary)
+            section("Idle", monitor.idle, color: secondary.opacity(0.4))
         }
     }
 
@@ -40,9 +41,11 @@ struct SessionSections: View {
                 Text(detail).foregroundStyle(secondary)
             }
             Spacer()
-            Text(record.since, style: .relative)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(secondary)
+            TimelineView(.everyMinute) { context in
+                Text(Elapsed.short(from: record.since, to: context.date))
+                    .font(.caption.monospacedDigit())
+                    .foregroundStyle(secondary)
+            }
         }
         .lineLimit(1)
         .contentShape(Rectangle())
