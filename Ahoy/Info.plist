@@ -9,6 +9,8 @@
 	<key>CFBundleShortVersionString</key><string>$(MARKETING_VERSION)</string>
 	<key>CFBundleVersion</key><string>$(CURRENT_PROJECT_VERSION)</string>
 	<key>LSMinimumSystemVersion</key><string>$(MACOSX_DEPLOYMENT_TARGET)</string>
+	<key>NSAppleEventsUsageDescription</key>
+	<string>Ahoy switches to the iTerm2 or Terminal tab of the session you click.</string>
 	<key>LSUIElement</key><true/>
 </dict>
 </plist>

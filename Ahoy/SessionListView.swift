@@ -13,9 +13,7 @@ struct SessionListView: View {
                     .frame(maxWidth: .infinity, alignment: .center)
                     .padding(.vertical, 8)
             }
-            section("Blocked", monitor.blocked, color: Color(nsColor: MenuBarIcon.orange))
-            section("Done", monitor.done, color: Color(nsColor: MenuBarIcon.green))
-            section("Working", monitor.working, color: .secondary)
+            SessionSections(monitor: monitor)
             Divider()
             footer
         }
@@ -24,37 +22,6 @@ struct SessionListView: View {
         .onAppear { hookStatus = HookSetup.status() }
         // Marked seen on close, not open, so the done sessions are visible while the list is up.
         .onDisappear { monitor.markAllDoneSeen() }
-    }
-
-    @ViewBuilder
-    private func section(_ title: String, _ records: [SessionRecord], color: Color) -> some View {
-        if !records.isEmpty {
-            VStack(alignment: .leading, spacing: 4) {
-                Text(title.uppercased())
-                    .font(.caption2.weight(.semibold))
-                    .foregroundStyle(.secondary)
-                ForEach(records, id: \.sessionId) { record in
-                    Button { open(record) } label: { row(record, color: color) }
-                        .buttonStyle(.plain)
-                }
-            }
-        }
-    }
-
-    private func row(_ record: SessionRecord, color: Color) -> some View {
-        HStack(spacing: 8) {
-            Circle().fill(color).frame(width: 7, height: 7)
-            Text(record.project).fontWeight(.medium)
-            if let detail = record.detail {
-                Text(detail).foregroundStyle(.secondary)
-            }
-            Spacer()
-            Text(record.since, style: .relative)
-                .font(.caption.monospacedDigit())
-                .foregroundStyle(.secondary)
-        }
-        .contentShape(Rectangle())
-        .padding(.vertical, 3)
     }
 
     @ViewBuilder
@@ -77,13 +44,5 @@ struct SessionListView: View {
             Button("Quit") { NSApp.terminate(nil) }
         }
         .font(.callout)
-    }
-
-    private func open(_ record: SessionRecord) {
-        monitor.markSeen(record.sessionId)
-        // Placeholder until jump-to-session (plan 2): the desktop app's own waiting list.
-        if record.host.entrypoint == "claude-desktop", let url = URL(string: "claude://code/needs-input") {
-            NSWorkspace.shared.open(url)
-        }
     }
 }

@@ -39,6 +39,10 @@ targets:
         ENABLE_HARDENED_RUNTIME: YES
         MARKETING_VERSION: 0.1.0
         CURRENT_PROJECT_VERSION: 1
+    entitlements:
+      path: Ahoy/Ahoy.entitlements
+      properties:
+        com.apple.security.automation.apple-events: true
   AhoyCoreTests:
     type: bundle.unit-test
     platform: macOS
