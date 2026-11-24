@@ -43,8 +43,12 @@ final class EventReducerTests: XCTestCase {
         XCTAssertEqual(r?.detail, "question")
     }
 
-    func testRepeatBlockedKeepsOriginalSince() {
-        XCTAssertEqual(written(reduce(ev("PermissionRequest", tool: "Bash"), record(.blocked, detail: "Bash?")))?.since, earlier)
+    func testNewPromptResetsSince() {
+        XCTAssertEqual(written(reduce(ev("PermissionRequest", tool: "Bash"), record(.blocked, detail: "Bash?")))?.since, t0)
+    }
+
+    func testRepeatDoneKeepsOriginalSince() {
+        XCTAssertEqual(written(reduce(ev("Stop"), record(.done)))?.since, earlier)
     }
 
     func testLateNotificationIgnoredWhenRecordExists() {

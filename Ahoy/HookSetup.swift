@@ -3,7 +3,8 @@ import AhoyCore
 
 enum HookSetup {
     static var hookPath: String {
-        Bundle.main.bundleURL.appendingPathComponent("Contents/MacOS/ahoy-hook").path
+        HookInstaller.hookPath(bundlePath: Bundle.main.bundlePath,
+                               home: FileManager.default.homeDirectoryForCurrentUser.path)
     }
 
     /// A downloaded app can run from a temporary location, which would leave hooks pointing nowhere.
@@ -43,10 +44,11 @@ enum HookSetup {
         do {
             let file = SettingsFile()
             let settings = try file.read()
-            if FileManager.default.fileExists(atPath: file.url.resolvingSymlinksInPath().path) {
+            let updated = try HookInstaller.install(into: settings, hookPath: hookPath)
+            if !settings.isEmpty {
                 _ = try file.backup(to: StateStore.defaultDirectory.deletingLastPathComponent(), now: Date())
             }
-            try file.write(HookInstaller.install(into: settings, hookPath: hookPath))
+            try file.write(updated)
             alert("Hooks installed", "New Claude Code sessions will start reporting to Ahoy.")
         } catch {
             alert("Couldn't install hooks", error.localizedDescription)

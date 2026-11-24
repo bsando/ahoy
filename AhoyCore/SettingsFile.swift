@@ -12,9 +12,20 @@ public struct SettingsFile {
         self.url = url
     }
 
-    private var target: URL { url.resolvingSymlinksInPath() }
+    /// The file to read and write. A symlink whose target is missing (an evicted iCloud file, say)
+    /// is refused rather than replaced, which would silently break the user's sync setup.
+    private func target() throws -> URL {
+        if let destination = try? FileManager.default.destinationOfSymbolicLink(atPath: url.path) {
+            let resolved = URL(fileURLWithPath: destination, relativeTo: url.deletingLastPathComponent()).standardizedFileURL
+            guard FileManager.default.fileExists(atPath: resolved.resolvingSymlinksInPath().path) else {
+                throw CocoaError(.fileNoSuchFile, userInfo: [NSFilePathErrorKey: resolved.path])
+            }
+        }
+        return url.resolvingSymlinksInPath()
+    }
 
     public func read() throws -> [String: Any] {
+        let target = try target()
         guard FileManager.default.fileExists(atPath: target.path) else { return [:] }
         let object = try JSONSerialization.jsonObject(with: Data(contentsOf: target))
         guard let settings = object as? [String: Any] else { throw CocoaError(.fileReadCorruptFile) }
@@ -27,16 +38,19 @@ public struct SettingsFile {
         formatter.locale = Locale(identifier: "en_US_POSIX")
         formatter.dateFormat = "yyyyMMdd-HHmmss"
         let destination = folder.appendingPathComponent("settings.backup-\(formatter.string(from: now)).json")
-        try FileManager.default.copyItem(at: target, to: destination)
+        try FileManager.default.copyItem(at: try target(), to: destination)
         return destination
     }
 
     public func write(_ settings: [String: Any]) throws {
         let data = try JSONSerialization.data(withJSONObject: settings,
                                               options: [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes])
-        let destination = target
+        let destination = try target()
+        // The file can hold tokens; keep its permissions (0600 for a new file) instead of the umask default.
+        let mode = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.posixPermissions] as? NSNumber ?? 0o600
         let temp = destination.deletingLastPathComponent().appendingPathComponent(".settings.\(UUID().uuidString).tmp")
         try data.write(to: temp)
+        try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: temp.path)
         guard rename(temp.path, destination.path) == 0 else {
             try? FileManager.default.removeItem(at: temp)
             throw CocoaError(.fileWriteUnknown)

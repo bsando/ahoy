@@ -9,6 +9,21 @@ public enum HookInstaller {
     private static let preToolUseMatcher = "AskUserQuestion"
     private static let marker = "ahoy-hook"
 
+    public struct MalformedSettings: Error, LocalizedError {
+        public let detail: String
+        public var errorDescription: String? { "~/.claude/settings.json has an unexpected shape (\(detail)). Ahoy left it untouched." }
+    }
+
+    /// Hook paths under the user's home use `$HOME`, so the same entry works on another Mac
+    /// with a different username when the settings file syncs between them.
+    public static func hookPath(bundlePath: String, home: String) -> String {
+        let suffix = "/Contents/MacOS/ahoy-hook"
+        if bundlePath.hasPrefix(home + "/") {
+            return "$HOME" + bundlePath.dropFirst(home.count) + suffix
+        }
+        return bundlePath + suffix
+    }
+
     public enum Status: Equatable {
         case notInstalled, installed, stale(path: String)
     }
@@ -19,7 +34,16 @@ public enum HookInstaller {
         "f=\"\(hookPath)\"; [ -x \"$f\" ] && \"$f\" || true"
     }
 
-    public static func install(into settings: [String: Any], hookPath: String) -> [String: Any] {
+    /// Throws instead of overwriting anything it can't parse, so a user's hooks are never lost.
+    public static func install(into settings: [String: Any], hookPath: String) throws -> [String: Any] {
+        if let existing = settings["hooks"] {
+            guard let hooks = existing as? [String: Any] else { throw MalformedSettings(detail: "\"hooks\" isn't an object") }
+            for event in events + ["PreToolUse"] {
+                if let value = hooks[event], !(value is [[String: Any]]) {
+                    throw MalformedSettings(detail: "\"\(event)\" isn't a list of hook groups")
+                }
+            }
+        }
         var result = uninstall(from: settings)
         var hooks = result["hooks"] as? [String: Any] ?? [:]
         let entry: [String: Any] = ["type": "command", "command": command(hookPath: hookPath)]

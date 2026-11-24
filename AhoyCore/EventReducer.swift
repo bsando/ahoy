@@ -49,7 +49,9 @@ public enum EventReducer {
 
     private static func transition(_ event: HookEvent, _ existing: SessionRecord?, to state: SessionPhase,
                                    detail: String?, host: HostInfo, now: Date) -> ReducerAction {
-        let since = existing?.state == state ? existing!.since : now
+        // Each prompt is a new block: keeping an older `since` would let a block that already
+        // "moved on" in the app hide this new one. Only done keeps its original time.
+        let since = (existing?.state == state && state != .blocked) ? existing!.since : now
         return .write(SessionRecord(
             sessionId: event.sessionId,
             state: state,

@@ -19,7 +19,7 @@ final class HookInstallerTests: XCTestCase {
     }
 
     func testInstallAddsAllEvents() {
-        let installed = HookInstaller.install(into: [:], hookPath: hookPath)
+        let installed = try! HookInstaller.install(into: [:], hookPath: hookPath)
         let hooks = installed["hooks"] as? [String: Any]
         XCTAssertEqual(hooks?.count, 9)
         let preToolUse = hooks?["PreToolUse"] as? [[String: Any]]
@@ -32,28 +32,28 @@ final class HookInstallerTests: XCTestCase {
     }
 
     func testInstallPreservesForeignHooks() {
-        let installed = HookInstaller.install(into: foreign, hookPath: hookPath)
+        let installed = try! HookInstaller.install(into: foreign, hookPath: hookPath)
         XCTAssertEqual(commands(installed, "PostToolUse"), ["echo mine", HookInstaller.command(hookPath: hookPath)])
         XCTAssertEqual(installed["theme"] as? String, "light")
     }
 
     func testInstallIsIdempotent() {
-        let once = HookInstaller.install(into: foreign, hookPath: hookPath)
-        XCTAssertEqual(json(HookInstaller.install(into: once, hookPath: hookPath)), json(once))
+        let once = try! HookInstaller.install(into: foreign, hookPath: hookPath)
+        XCTAssertEqual(json(try! HookInstaller.install(into: once, hookPath: hookPath)), json(once))
     }
 
     func testUninstallRemovesOnlyAhoy() {
-        let installed = HookInstaller.install(into: foreign, hookPath: hookPath)
+        let installed = try! HookInstaller.install(into: foreign, hookPath: hookPath)
         XCTAssertEqual(json(HookInstaller.uninstall(from: installed)), json(foreign))
     }
 
     func testUninstallDropsEmptyHooksKey() {
-        let installed = HookInstaller.install(into: [:], hookPath: hookPath)
+        let installed = try! HookInstaller.install(into: [:], hookPath: hookPath)
         XCTAssertNil(HookInstaller.uninstall(from: installed)["hooks"])
     }
 
     func testStatusDetectsStalePath() {
-        let installed = HookInstaller.install(into: [:], hookPath: "/old/ahoy-hook")
+        let installed = try! HookInstaller.install(into: [:], hookPath: "/old/ahoy-hook")
         XCTAssertEqual(HookInstaller.status(of: installed, hookPath: "/new/ahoy-hook"), .stale(path: "/old/ahoy-hook"))
         XCTAssertEqual(HookInstaller.status(of: installed, hookPath: "/old/ahoy-hook"), .installed)
         XCTAssertEqual(HookInstaller.status(of: foreign, hookPath: "/old/ahoy-hook"), .notInstalled)
@@ -79,5 +79,43 @@ final class HookInstallerTests: XCTestCase {
     func testReadMissingFileIsEmpty() throws {
         let missing = FileManager.default.temporaryDirectory.appendingPathComponent("nope-\(UUID().uuidString).json")
         XCTAssertTrue(try SettingsFile(url: missing).read().isEmpty)
+    }
+
+    func testInstallRefusesMalformedHooks() {
+        XCTAssertThrowsError(try HookInstaller.install(into: ["hooks": "nope"], hookPath: hookPath))
+    }
+
+    func testInstallRefusesMalformedEventValue() {
+        let odd: [String: Any] = ["hooks": ["PostToolUse": ["just a string", ["hooks": []]]]]
+        XCTAssertThrowsError(try HookInstaller.install(into: odd, hookPath: hookPath))
+    }
+
+    func testPortableHookPathUnderHome() {
+        XCTAssertEqual(HookInstaller.hookPath(bundlePath: "/Users/me/Applications/Ahoy.app", home: "/Users/me"),
+                       "$HOME/Applications/Ahoy.app/Contents/MacOS/ahoy-hook")
+        XCTAssertEqual(HookInstaller.hookPath(bundlePath: "/Applications/Ahoy.app", home: "/Users/me"),
+                       "/Applications/Ahoy.app/Contents/MacOS/ahoy-hook")
+    }
+
+    func testWritePreservesPermissions() throws {
+        let file = FileManager.default.temporaryDirectory.appendingPathComponent("ahoy-perm-\(UUID().uuidString).json")
+        defer { try? FileManager.default.removeItem(at: file) }
+        try Data("{}".utf8).write(to: file)
+        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: file.path)
+        try SettingsFile(url: file).write(["theme": "dark"])
+        let mode = try FileManager.default.attributesOfItem(atPath: file.path)[.posixPermissions] as? NSNumber
+        XCTAssertEqual(mode?.intValue, 0o600)
+    }
+
+    func testDanglingSymlinkIsRefused() throws {
+        let dir = FileManager.default.temporaryDirectory.appendingPathComponent("ahoy-dangle-\(UUID().uuidString)")
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let link = dir.appendingPathComponent("link.json")
+        try FileManager.default.createSymbolicLink(at: link, withDestinationURL: dir.appendingPathComponent("missing.json"))
+        XCTAssertThrowsError(try SettingsFile(url: link).read())
+        XCTAssertThrowsError(try SettingsFile(url: link).write(["theme": "dark"]))
+        let attributes = try FileManager.default.attributesOfItem(atPath: link.path)
+        XCTAssertEqual(attributes[.type] as? FileAttributeType, .typeSymbolicLink)
     }
 }
