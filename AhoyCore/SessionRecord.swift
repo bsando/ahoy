@@ -1,0 +1,46 @@
+import Foundation
+
+public enum SessionPhase: String, Codable {
+    case blocked, done, working
+}
+
+public struct HostInfo: Codable, Equatable {
+    public var entrypoint: String?
+    public var termProgram: String?
+    public var itermSessionId: String?
+    public var tmuxPane: String?
+    public var tty: String?
+
+    public init(entrypoint: String? = nil, termProgram: String? = nil, itermSessionId: String? = nil,
+                tmuxPane: String? = nil, tty: String? = nil) {
+        self.entrypoint = entrypoint
+        self.termProgram = termProgram
+        self.itermSessionId = itermSessionId
+        self.tmuxPane = tmuxPane
+        self.tty = tty
+    }
+}
+
+/// One session's state, as written to `<sessionId>.json` by the hook.
+public struct SessionRecord: Codable, Equatable {
+    public var sessionId: String
+    public var state: SessionPhase
+    public var detail: String?
+    public var project: String
+    public var cwd: String
+    public var transcriptPath: String
+    public var since: Date
+    public var host: HostInfo
+
+    public init(sessionId: String, state: SessionPhase, detail: String?, project: String, cwd: String,
+                transcriptPath: String, since: Date, host: HostInfo) {
+        self.sessionId = sessionId
+        self.state = state
+        self.detail = detail
+        self.project = project
+        self.cwd = cwd
+        self.transcriptPath = transcriptPath
+        self.since = since
+        self.host = host
+    }
+}

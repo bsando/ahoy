@@ -1,0 +1,58 @@
+name: Ahoy
+options:
+  bundleIdPrefix: com.redwoodfog
+  deploymentTarget:
+    macOS: "14.0"
+settings:
+  base:
+    SWIFT_VERSION: "5.10"
+    MACOSX_DEPLOYMENT_TARGET: "14.0"
+targets:
+  AhoyCore:
+    type: library.static
+    platform: macOS
+    sources: [AhoyCore]
+  ahoy-hook:
+    type: tool
+    platform: macOS
+    sources: [ahoy-hook]
+    dependencies:
+      - target: AhoyCore
+    settings:
+      base:
+        ENABLE_HARDENED_RUNTIME: YES
+  Ahoy:
+    type: application
+    platform: macOS
+    sources: [Ahoy]
+    dependencies:
+      - target: AhoyCore
+      - target: ahoy-hook
+        embed: true
+        codeSign: true
+        copy:
+          destination: executables
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: com.redwoodfog.ahoy
+        INFOPLIST_FILE: Ahoy/Info.plist
+        ENABLE_HARDENED_RUNTIME: YES
+        MARKETING_VERSION: 0.1.0
+        CURRENT_PROJECT_VERSION: 1
+  AhoyCoreTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources: [AhoyCoreTests]
+    dependencies:
+      - target: AhoyCore
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  Ahoy:
+    build:
+      targets:
+        Ahoy: all
+        ahoy-hook: all
+    test:
+      targets: [AhoyCoreTests]
