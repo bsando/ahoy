@@ -8,6 +8,7 @@ final class SessionMonitor {
     private(set) var blocked: [SessionRecord] = []
     private(set) var done: [SessionRecord] = []
     private(set) var working: [SessionRecord] = []
+    private(set) var idle: [SessionRecord] = []
 
     private let store = StateStore()
     /// sessionId → the `since` of the done state that was seen. A newer `since` is unseen again.
@@ -69,7 +70,7 @@ final class SessionMonitor {
         let sweep = now.timeIntervalSince(lastSweep) > 3600
         if sweep { lastSweep = now }
 
-        var nextBlocked: [SessionRecord] = [], nextDone: [SessionRecord] = [], nextWorking: [SessionRecord] = []
+        var nextBlocked: [SessionRecord] = [], nextDone: [SessionRecord] = [], nextWorking: [SessionRecord] = [], nextIdle: [SessionRecord] = []
         for record in store.loadAll() {
             updateTitle(record)
             let modified = Self.modificationDate(of: record.transcriptPath)
@@ -83,12 +84,15 @@ final class SessionMonitor {
             case .blocked: nextBlocked.append(record)
             case .done: nextDone.append(record)
             case .working: nextWorking.append(record)
+            case .idle: nextIdle.append(record)
             case nil: break
             }
         }
         blocked = nextBlocked.sorted { $0.since < $1.since }
         done = nextDone.sorted { $0.since < $1.since }
         working = nextWorking.sorted { $0.since < $1.since }
+        // Most recently finished first: the one you're likeliest to want back.
+        idle = nextIdle.sorted { $0.since > $1.since }
     }
 
     private func updateTitle(_ record: SessionRecord) {

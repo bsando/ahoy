@@ -7,7 +7,7 @@ struct SessionListView: View {
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
-            if monitor.blocked.isEmpty && monitor.done.isEmpty && monitor.working.isEmpty {
+            if monitor.blocked.isEmpty && monitor.done.isEmpty && monitor.working.isEmpty && monitor.idle.isEmpty {
                 Text("No Claude Code sessions yet")
                     .foregroundStyle(.secondary)
                     .frame(maxWidth: .infinity, alignment: .center)

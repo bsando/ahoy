@@ -17,10 +17,10 @@ public enum DisplayRules {
             if now.timeIntervalSince(transcriptModified) > blockedAbandonedAfter { return nil }
             return .blocked
         case .done:
-            if seen || now.timeIntervalSince(record.since) > doneLifetime { return .working }
+            if seen || now.timeIntervalSince(record.since) > doneLifetime { return .idle }
             return .done
-        case .working:
-            return .working
+        case .working, .idle:
+            return record.state
         }
     }
 

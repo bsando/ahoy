@@ -2,6 +2,8 @@ import Foundation
 
 public enum SessionPhase: String, Codable {
     case blocked, done, working
+    /// Display only, never written by the hook: a done session that's been seen or has expired.
+    case idle
 }
 
 public struct HostInfo: Codable, Equatable {

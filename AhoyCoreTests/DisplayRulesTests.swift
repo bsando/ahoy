@@ -82,12 +82,12 @@ final class DisplayRulesTests: XCTestCase {
 
     func testDoneExpiresAfterThirtyMinutes() {
         XCTAssertEqual(DisplayRules.phase(for: record(.done, since: now - 31 * 60), now: now,
-                                          transcriptModified: now - 31 * 60, movedOn: false, seen: false), .working)
+                                          transcriptModified: now - 31 * 60, movedOn: false, seen: false), .idle)
     }
 
-    func testSeenDoneShowsWorking() {
+    func testSeenDoneIsIdle() {
         XCTAssertEqual(DisplayRules.phase(for: record(.done, since: now - 60), now: now,
-                                          transcriptModified: now - 60, movedOn: false, seen: true), .working)
+                                          transcriptModified: now - 60, movedOn: false, seen: true), .idle)
     }
 
     func testMissingTranscriptIsSwept() {
