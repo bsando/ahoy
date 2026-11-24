@@ -82,4 +82,22 @@ final class StateStoreTests: XCTestCase {
         XCTAssertEqual(loaded.host.entrypoint, "claude-desktop")
         XCTAssertNil(loaded.host.hostSessionId)
     }
+
+    func testTTYComesFromTheFirstAncestorThatHasOne() {
+        // ahoy-hook (100) → detached sh (90, no tty) → claude (80, ttys006) → login shell (70)
+        let table: [pid_t: (parent: pid_t, tty: String?)] = [
+            90: (parent: 80, tty: nil), 80: (parent: 70, tty: "/dev/ttys006"), 70: (parent: 1, tty: "/dev/ttys006"),
+        ]
+        XCTAssertEqual(ancestorTTY(from: 90) { table[$0] }, "/dev/ttys006")
+    }
+
+    func testNoTTYAnywhereIsNil() {
+        let table: [pid_t: (parent: pid_t, tty: String?)] = [90: (parent: 80, tty: nil), 80: (parent: 1, tty: nil), 1: (parent: 0, tty: nil)]
+        XCTAssertNil(ancestorTTY(from: 90) { table[$0] })
+    }
+
+    func testAncestorWalkStopsOnALoop() {
+        let table: [pid_t: (parent: pid_t, tty: String?)] = [90: (parent: 80, tty: nil), 80: (parent: 90, tty: nil)]
+        XCTAssertNil(ancestorTTY(from: 90) { table[$0] })
+    }
 }
