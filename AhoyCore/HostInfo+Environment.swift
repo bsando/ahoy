@@ -11,7 +11,11 @@ public extension HostInfo {
                         termProgram: value("TERM_PROGRAM"),
                         itermSessionId: value("ITERM_SESSION_ID"),
                         tmuxPane: value("TMUX_PANE"),
-                        tty: tty)
+                        tty: tty,
+                        hostSessionId: value("CLAUDE_CODE_HOST_SESSION_ID"),
+                        bundleId: value("__CFBundleIdentifier"),
+                        // TMUX is "socket,pid,index".
+                        tmuxSocket: value("TMUX")?.split(separator: ",").first.map(String.init))
     }
 }
 

@@ -10,14 +10,23 @@ public struct HostInfo: Codable, Equatable {
     public var itermSessionId: String?
     public var tmuxPane: String?
     public var tty: String?
+    /// The desktop app's own id for the session (`local_…`), used to deep-link to it.
+    public var hostSessionId: String?
+    /// The app Claude Code was started from, as macOS reports it in `__CFBundleIdentifier`.
+    public var bundleId: String?
+    public var tmuxSocket: String?
 
     public init(entrypoint: String? = nil, termProgram: String? = nil, itermSessionId: String? = nil,
-                tmuxPane: String? = nil, tty: String? = nil) {
+                tmuxPane: String? = nil, tty: String? = nil, hostSessionId: String? = nil,
+                bundleId: String? = nil, tmuxSocket: String? = nil) {
         self.entrypoint = entrypoint
         self.termProgram = termProgram
         self.itermSessionId = itermSessionId
         self.tmuxPane = tmuxPane
         self.tty = tty
+        self.hostSessionId = hostSessionId
+        self.bundleId = bundleId
+        self.tmuxSocket = tmuxSocket
     }
 }
 

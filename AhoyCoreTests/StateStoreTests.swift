@@ -62,4 +62,24 @@ final class StateStoreTests: XCTestCase {
         XCTAssertEqual(host.entrypoint, "claude-desktop")
         XCTAssertNil(host.termProgram)
     }
+
+    func testHostReadsDesktopIdBundleAndTmuxSocket() {
+        let host = HostInfo.from(environment: [
+            "CLAUDE_CODE_HOST_SESSION_ID": "local_1e99f77d-0220-40e5-96e9-da97e86c1ec0",
+            "__CFBundleIdentifier": "com.googlecode.iterm2",
+            "TMUX": "/private/tmp/tmux-501/default,1234,0",
+        ], tty: nil)
+        XCTAssertEqual(host.hostSessionId, "local_1e99f77d-0220-40e5-96e9-da97e86c1ec0")
+        XCTAssertEqual(host.bundleId, "com.googlecode.iterm2")
+        XCTAssertEqual(host.tmuxSocket, "/private/tmp/tmux-501/default")
+    }
+
+    func testOldRecordWithoutNewFieldsDecodes() throws {
+        try FileManager.default.createDirectory(at: dir, withIntermediateDirectories: true)
+        let old = #"{"cwd":"/x","host":{"entrypoint":"claude-desktop"},"project":"x","sessionId":"old","since":"2026-11-23T10:00:00.000Z","state":"blocked","transcriptPath":"/x.jsonl"}"#
+        try Data(old.utf8).write(to: dir.appendingPathComponent("old.json"))
+        let loaded = try XCTUnwrap(store.load("old"))
+        XCTAssertEqual(loaded.host.entrypoint, "claude-desktop")
+        XCTAssertNil(loaded.host.hostSessionId)
+    }
 }
