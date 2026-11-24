@@ -3,12 +3,13 @@ import CoreGraphics
 public enum PillState: Equatable {
     case quiet
     case done
-    case blocked(project: String, detail: String?, others: Int)
+    case blocked(title: String, detail: String?, others: Int)
 
     /// Expects both lists oldest first, as `SessionMonitor` keeps them.
-    public static func from(blocked: [SessionRecord], done: [SessionRecord]) -> PillState {
+    public static func from(blocked: [SessionRecord], done: [SessionRecord],
+                            title: (SessionRecord) -> String = { $0.project }) -> PillState {
         if let first = blocked.first {
-            return .blocked(project: first.project, detail: first.detail, others: blocked.count - 1)
+            return .blocked(title: title(first), detail: first.detail, others: blocked.count - 1)
         }
         return done.isEmpty ? .quiet : .done
     }

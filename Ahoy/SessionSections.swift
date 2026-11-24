@@ -35,7 +35,7 @@ struct SessionSections: View {
     private func row(_ record: SessionRecord, color: Color) -> some View {
         HStack(spacing: 8) {
             Circle().fill(color).frame(width: 7, height: 7)
-            Text(record.project).fontWeight(.medium).foregroundStyle(primary)
+            Text(monitor.title(for: record)).fontWeight(.medium).foregroundStyle(primary)
             if let detail = record.detail {
                 Text(detail).foregroundStyle(secondary)
             }

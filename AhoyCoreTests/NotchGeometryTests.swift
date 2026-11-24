@@ -8,7 +8,7 @@ final class NotchGeometryTests: XCTestCase {
     private var geometry: NotchGeometry {
         NotchGeometry(screenFrame: screen, safeAreaTop: 38, auxiliaryLeft: left, auxiliaryRight: right)!
     }
-    private let blocked = PillState.blocked(project: "x", detail: nil, others: 0)
+    private let blocked = PillState.blocked(title: "x", detail: nil, others: 0)
 
     private func record(_ id: String, detail: String? = nil, since: TimeInterval) -> SessionRecord {
         SessionRecord(sessionId: id, state: .blocked, detail: detail, project: "p-\(id)", cwd: "/x",
@@ -46,7 +46,7 @@ final class NotchGeometryTests: XCTestCase {
     func testBlockedWinsAndCountsOthers() {
         let a = record("a", detail: "Bash?", since: 1), b = record("b", since: 2), c = record("c", since: 3)
         XCTAssertEqual(PillState.from(blocked: [a, b], done: [c]),
-                       .blocked(project: "p-a", detail: "Bash?", others: 1))
+                       .blocked(title: "p-a", detail: "Bash?", others: 1))
     }
 
     func testDoneWhenNothingBlocked() {
@@ -65,5 +65,11 @@ final class NotchGeometryTests: XCTestCase {
         XCTAssertEqual(geometry?.notch, CGRect(x: -959, y: 1074, width: 209, height: 38))
         let screenLocal = NotchGeometry(screenFrame: offset, safeAreaTop: 38, auxiliaryLeft: left, auxiliaryRight: right)
         XCTAssertEqual(screenLocal?.notch, CGRect(x: -959, y: 1074, width: 209, height: 38))
+    }
+
+    func testBlockedPillUsesTheSessionTitle() {
+        let a = record("a", detail: "Bash?", since: 1)
+        XCTAssertEqual(PillState.from(blocked: [a], done: [], title: { "Title of \($0.sessionId)" }),
+                       .blocked(title: "Title of a", detail: "Bash?", others: 0))
     }
 }

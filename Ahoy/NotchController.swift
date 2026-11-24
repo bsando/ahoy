@@ -35,7 +35,7 @@ final class NotchController {
         place()
     }
 
-    private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done) }
+    private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done, title: monitor.title) }
 
     private func place() {
         let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 }
@@ -48,7 +48,7 @@ final class NotchController {
             return
         }
         model.geometry = geometry
-        let widest = geometry.expandedWidth(for: .blocked(project: "", detail: nil, others: 0))
+        let widest = geometry.expandedWidth(for: .blocked(title: "", detail: nil, others: 0))
         panel.setFrame(geometry.frame(size: CGSize(width: widest, height: PillView.maxHeight)), display: true)
         panel.orderFrontRegardless()
     }

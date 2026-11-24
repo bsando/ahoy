@@ -13,6 +13,8 @@ final class SessionMonitor {
     /// sessionId → the `since` of the done state that was seen. A newer `since` is unseen again.
     private var seen: [String: Date] = [:]
     private var probes: [String: Probe] = [:]
+    /// sessionId → title, looked up again whenever the session's `since` changes.
+    private var titles: [String: Title] = [:]
     private var folderSource: DispatchSourceFileSystemObject?
     private var timer: Timer?
     private var lastSweep = Date.distantPast
@@ -22,6 +24,16 @@ final class SessionMonitor {
         var offset: UInt64
         var movedOn: Bool
     }
+
+    private struct Title {
+        var since: Date
+        var desktop: String?
+        var transcript: TranscriptTitles
+        var transcriptOffset: UInt64
+    }
+
+    private static let desktopSessions = FileManager.default.homeDirectoryForCurrentUser
+        .appendingPathComponent("Library/Application Support/Claude/claude-code-sessions")
 
     /// A newly blocked session is only probed from this far back in its transcript;
     /// anything that matters was written after `since`, which is recent.
@@ -34,6 +46,10 @@ final class SessionMonitor {
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         refresh()
+    }
+
+    func title(for record: SessionRecord) -> String {
+        titles[record.sessionId].flatMap { $0.desktop ?? $0.transcript.best } ?? record.project
     }
 
     func markSeen(_ sessionId: String) {
@@ -55,6 +71,7 @@ final class SessionMonitor {
 
         var nextBlocked: [SessionRecord] = [], nextDone: [SessionRecord] = [], nextWorking: [SessionRecord] = []
         for record in store.loadAll() {
+            updateTitle(record)
             let modified = Self.modificationDate(of: record.transcriptPath)
             if sweep, DisplayRules.shouldSweep(transcriptModified: modified, now: now) {
                 store.delete(record.sessionId)
@@ -72,6 +89,19 @@ final class SessionMonitor {
         blocked = nextBlocked.sorted { $0.since < $1.since }
         done = nextDone.sorted { $0.since < $1.since }
         working = nextWorking.sorted { $0.since < $1.since }
+    }
+
+    private func updateTitle(_ record: SessionRecord) {
+        var title = titles[record.sessionId] ?? Title(since: .distantPast, transcript: TranscriptTitles(), transcriptOffset: 0)
+        guard title.since != record.since else { return }
+        title.since = record.since
+        if let id = record.host.hostSessionId {
+            title.desktop = SessionTitles.desktopTitle(sessionId: id, under: Self.desktopSessions)
+        }
+        let scan = SessionTitles.scanTranscript(record.transcriptPath, from: title.transcriptOffset, into: title.transcript)
+        title.transcript = scan.titles
+        title.transcriptOffset = scan.endOffset
+        titles[record.sessionId] = title
     }
 
     private func movedOn(_ record: SessionRecord) -> Bool {

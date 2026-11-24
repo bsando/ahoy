@@ -16,7 +16,7 @@ struct PillView: View {
 
     static let maxHeight: CGFloat = 400
 
-    private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done) }
+    private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done, title: monitor.title) }
 
     var body: some View {
         if let geometry = model.geometry {
@@ -66,10 +66,10 @@ struct PillView: View {
     }
 
     @ViewBuilder private var leftWing: some View {
-        if case .blocked(let project, _, _) = state {
+        if case .blocked(let title, _, _) = state {
             HStack(spacing: 6) {
                 PulseDot()
-                Text(project).font(.system(size: 12, weight: .medium))
+                Text(title).font(.system(size: 12, weight: .medium))
             }
         }
     }
