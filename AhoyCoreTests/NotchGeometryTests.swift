@@ -1,0 +1,59 @@
+import XCTest
+import AhoyCore
+
+final class NotchGeometryTests: XCTestCase {
+    private let screen = CGRect(x: 0, y: 0, width: 1710, height: 1112)
+    private let left = CGRect(x: 0, y: 1074, width: 751, height: 38)
+    private let right = CGRect(x: 960, y: 1074, width: 750, height: 38)
+    private var geometry: NotchGeometry {
+        NotchGeometry(screenFrame: screen, safeAreaTop: 38, auxiliaryLeft: left, auxiliaryRight: right)!
+    }
+    private let blocked = PillState.blocked(project: "x", detail: nil, others: 0)
+
+    private func record(_ id: String, detail: String? = nil, since: TimeInterval) -> SessionRecord {
+        SessionRecord(sessionId: id, state: .blocked, detail: detail, project: "p-\(id)", cwd: "/x",
+                      transcriptPath: "/x.jsonl", since: Date(timeIntervalSince1970: since), host: HostInfo())
+    }
+
+    func testNotchFromAuxiliaryAreas() {
+        XCTAssertEqual(geometry.notch, CGRect(x: 751, y: 1074, width: 209, height: 38))
+    }
+
+    func testNoAuxiliaryAreasMeansNoNotch() {
+        XCTAssertNil(NotchGeometry(screenFrame: screen, safeAreaTop: 38, auxiliaryLeft: nil, auxiliaryRight: right))
+        XCTAssertNil(NotchGeometry(screenFrame: screen, safeAreaTop: 0, auxiliaryLeft: left, auxiliaryRight: right))
+    }
+
+    func testQuietIsExactlyTheNotch() {
+        XCTAssertEqual(geometry.collapsedSize(for: .quiet), CGSize(width: 209, height: 38))
+    }
+
+    func testDoneAndBlockedWings() {
+        XCTAssertEqual(geometry.collapsedSize(for: .done), CGSize(width: 269, height: 38))
+        XCTAssertEqual(geometry.collapsedSize(for: blocked), CGSize(width: 449, height: 38))
+    }
+
+    func testExpandedWidthHasAFloor() {
+        XCTAssertEqual(geometry.expandedWidth(for: .done), 420)
+        XCTAssertEqual(geometry.expandedWidth(for: blocked), 449)
+    }
+
+    func testFrameIsTopCentered() {
+        XCTAssertEqual(geometry.frame(size: CGSize(width: 449, height: 38)),
+                       CGRect(x: 631, y: 1074, width: 449, height: 38))
+    }
+
+    func testBlockedWinsAndCountsOthers() {
+        let a = record("a", detail: "Bash?", since: 1), b = record("b", since: 2), c = record("c", since: 3)
+        XCTAssertEqual(PillState.from(blocked: [a, b], done: [c]),
+                       .blocked(project: "p-a", detail: "Bash?", others: 1))
+    }
+
+    func testDoneWhenNothingBlocked() {
+        XCTAssertEqual(PillState.from(blocked: [], done: [record("c", since: 3)]), .done)
+    }
+
+    func testQuietWhenNothing() {
+        XCTAssertEqual(PillState.from(blocked: [], done: []), .quiet)
+    }
+}
