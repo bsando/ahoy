@@ -12,7 +12,7 @@ final class JumpPlannerTests: XCTestCase {
     func testDesktopWithSessionIdOpensThatSession() {
         let host = HostInfo(entrypoint: "claude-desktop", hostSessionId: "local_1e99f77d-0220-40e5-96e9-da97e86c1ec0")
         XCTAssertEqual(JumpPlanner.steps(for: host),
-                       [.openURL("claude://code/needs-input?session=local_1e99f77d-0220-40e5-96e9-da97e86c1ec0")])
+                       [.openURL("claude://code/continue?session=local_1e99f77d-0220-40e5-96e9-da97e86c1ec0")])
     }
 
     func testDesktopWithoutIdOpensWaitingList() {

@@ -15,7 +15,9 @@ public enum JumpPlanner {
             guard let id = host.hostSessionId, isDesktopSessionId(id) else {
                 return [.openURL("claude://code/needs-input")]
             }
-            return [.openURL("claude://code/needs-input?session=\(id)")]
+            // `continue` searches every session; `needs-input` only finds sessions waiting for you
+            // and opens a new session for anything else.
+            return [.openURL("claude://code/continue?session=\(id)")]
         }
         if let pane = host.tmuxPane {
             let socket = host.tmuxSocket.map { ["-S", $0] } ?? []
