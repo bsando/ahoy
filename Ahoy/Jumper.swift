@@ -3,11 +3,14 @@ import AhoyCore
 
 /// Runs the steps `JumpPlanner` picks. Every failure is silent: a jump that can't happen does nothing.
 enum Jumper {
+    // Serial, so a double click can't run two jumps' scripts at once. Scripts and tmux can be slow
+    // or wait on a permission prompt, so they stay off the main thread.
+    private static let queue = DispatchQueue(label: "com.redwoodfog.ahoy.jump", qos: .userInitiated)
+
     static func open(_ record: SessionRecord, monitor: SessionMonitor) {
         monitor.markSeen(record.sessionId)
         let steps = JumpPlanner.steps(for: record.host)
-        // AppleScript and tmux can be slow or wait on a permission prompt; keep them off the main thread.
-        DispatchQueue.global(qos: .userInitiated).async {
+        queue.async {
             for step in steps { run(step) }
         }
     }
@@ -16,8 +19,6 @@ enum Jumper {
         switch step {
         case .openURL(let string):
             if let url = URL(string: string) { NSWorkspace.shared.open(url) }
-        case .appleScript(let source):
-            NSAppleScript(source: source)?.executeAndReturnError(nil)
         case .run(let tool, let arguments):
             guard let path = ["/opt/homebrew/bin", "/usr/local/bin", "/usr/bin"]
                 .map({ "\($0)/\(tool)" })
@@ -30,9 +31,11 @@ enum Jumper {
             guard (try? process.run()) != nil else { return }
             process.waitUntilExit()
         case .activate(let bundleId):
-            DispatchQueue.main.async {
-                NSRunningApplication.runningApplications(withBundleIdentifier: bundleId).first?.activate()
-            }
+            // Opening through LaunchServices brings the app forward even though Ahoy isn't active.
+            guard let url = NSWorkspace.shared.urlForApplication(withBundleIdentifier: bundleId) else { return }
+            let configuration = NSWorkspace.OpenConfiguration()
+            configuration.activates = true
+            NSWorkspace.shared.openApplication(at: url, configuration: configuration)
         }
     }
 }

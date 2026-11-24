@@ -2,7 +2,6 @@ import Foundation
 
 public enum JumpStep: Equatable {
     case openURL(String)
-    case appleScript(String)
     /// `tool` is a bare name such as "tmux"; the app resolves its path, since GUI apps don't get the shell PATH.
     case run(tool: String, arguments: [String])
     case activate(bundleId: String)
@@ -31,10 +30,10 @@ public enum JumpPlanner {
         if let iterm = host.itermSessionId {
             // ITERM_SESSION_ID is "w0t1p0:<UUID>"; AppleScript's `unique id` is the UUID.
             let uuid = iterm.split(separator: ":", maxSplits: 1).last.map(String.init) ?? iterm
-            return [.appleScript(iTermScript(uuid: uuid)), .activate(bundleId: "com.googlecode.iterm2")]
+            return [osascript(iTermScript(uuid: uuid))]
         }
         if host.termProgram == "Apple_Terminal", let tty = host.tty {
-            return [.appleScript(terminalScript(tty: tty)), .activate(bundleId: "com.apple.Terminal")]
+            return [osascript(terminalScript(tty: tty))]
         }
         if let bundleId = host.bundleId {
             return [.activate(bundleId: bundleId)]
@@ -52,9 +51,17 @@ public enum JumpPlanner {
         id.range(of: #"^local_[A-Za-z0-9-]{1,64}$"#, options: .regularExpression) != nil
     }
 
+    // Out of process, because NSAppleScript must run on the main thread and a script can wait on a
+    // permission prompt. The script activates the app itself: on macOS 14 a background app's
+    // NSRunningApplication.activate() request can be ignored, an Apple Event's can't.
+    private static func osascript(_ source: String) -> JumpStep {
+        .run(tool: "osascript", arguments: ["-e", source])
+    }
+
     private static func iTermScript(uuid: String) -> String {
         """
         tell application id "com.googlecode.iterm2"
+        	activate
         	repeat with w in windows
         		repeat with t in tabs of w
         			repeat with s in sessions of t
@@ -74,6 +81,7 @@ public enum JumpPlanner {
     private static func terminalScript(tty: String) -> String {
         """
         tell application id "com.apple.Terminal"
+        	activate
         	repeat with w in windows
         		repeat with t in tabs of w
         			if tty of t is \(appleScriptLiteral(tty)) then

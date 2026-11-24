@@ -24,10 +24,14 @@ public struct NotchGeometry: Equatable {
     private let screenTop: CGFloat
 
     public init?(screenFrame: CGRect, safeAreaTop: CGFloat, auxiliaryLeft: CGRect?, auxiliaryRight: CGRect?) {
-        guard safeAreaTop > 0, let left = auxiliaryLeft, let right = auxiliaryRight, right.minX > left.maxX else {
+        guard safeAreaTop > 0, let left = auxiliaryLeft, let right = auxiliaryRight else {
             return nil
         }
-        notch = CGRect(x: left.maxX, y: screenFrame.maxY - safeAreaTop, width: right.minX - left.maxX, height: safeAreaTop)
+        // From widths only: whether the auxiliary rects are global or screen-local, this stays right
+        // on a screen that isn't at the origin.
+        let width = screenFrame.width - left.width - right.width
+        guard width > 0 else { return nil }
+        notch = CGRect(x: screenFrame.minX + left.width, y: screenFrame.maxY - safeAreaTop, width: width, height: safeAreaTop)
         screenTop = screenFrame.maxY
     }
 

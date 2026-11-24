@@ -5,8 +5,8 @@ final class JumpPlannerTests: XCTestCase {
     private let waitingList = JumpStep.openURL("claude://code/needs-input")
 
     private func script(_ steps: [JumpStep]) -> String? {
-        guard case .appleScript(let source)? = steps.first else { return nil }
-        return source
+        guard case .run("osascript", let arguments)? = steps.first, arguments.first == "-e" else { return nil }
+        return arguments.last
     }
 
     func testDesktopWithSessionIdOpensThatSession() {
@@ -44,9 +44,9 @@ final class JumpPlannerTests: XCTestCase {
 
     func testITermSelectsSessionByUUID() {
         let steps = JumpPlanner.steps(for: HostInfo(itermSessionId: "w0t1p0:ABC-123"))
-        XCTAssertEqual(steps.count, 2)
+        XCTAssertEqual(steps.count, 1)
         XCTAssertTrue(script(steps)?.contains("unique id of s is \"ABC-123\"") ?? false)
-        XCTAssertEqual(steps.last, .activate(bundleId: "com.googlecode.iterm2"))
+        XCTAssertTrue(script(steps)?.contains("\tactivate\n") ?? false)
     }
 
     func testITermScriptEscapesId() {
@@ -56,8 +56,9 @@ final class JumpPlannerTests: XCTestCase {
 
     func testTerminalSelectsTabByTTY() {
         let steps = JumpPlanner.steps(for: HostInfo(termProgram: "Apple_Terminal", tty: "/dev/ttys003"))
+        XCTAssertEqual(steps.count, 1)
         XCTAssertTrue(script(steps)?.contains("tty of t is \"/dev/ttys003\"") ?? false)
-        XCTAssertEqual(steps.last, .activate(bundleId: "com.apple.Terminal"))
+        XCTAssertTrue(script(steps)?.contains("\tactivate\n") ?? false)
     }
 
     func testOtherHostActivatesItsApp() {

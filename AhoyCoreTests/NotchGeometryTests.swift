@@ -56,4 +56,14 @@ final class NotchGeometryTests: XCTestCase {
     func testQuietWhenNothing() {
         XCTAssertEqual(PillState.from(blocked: [], done: []), .quiet)
     }
+
+    func testNotchOnAScreenLeftOfTheMainDisplay() {
+        let offset = CGRect(x: -1710, y: 0, width: 1710, height: 1112)
+        let geometry = NotchGeometry(screenFrame: offset, safeAreaTop: 38,
+                                     auxiliaryLeft: CGRect(x: -1710, y: 1074, width: 751, height: 38),
+                                     auxiliaryRight: CGRect(x: -750, y: 1074, width: 750, height: 38))
+        XCTAssertEqual(geometry?.notch, CGRect(x: -959, y: 1074, width: 209, height: 38))
+        let screenLocal = NotchGeometry(screenFrame: offset, safeAreaTop: 38, auxiliaryLeft: left, auxiliaryRight: right)
+        XCTAssertEqual(screenLocal?.notch, CGRect(x: -959, y: 1074, width: 209, height: 38))
+    }
 }
