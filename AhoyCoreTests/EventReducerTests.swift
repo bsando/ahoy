@@ -103,4 +103,40 @@ final class EventReducerTests: XCTestCase {
         XCTAssertEqual(event?.hookEventName, "PermissionRequest")
         XCTAssertEqual(event?.sessionId, "s1")
     }
+
+    func testSessionStartIsIdle() {
+        let r = written(reduce(ev("SessionStart")))
+        XCTAssertEqual(r?.state, .idle)
+    }
+
+    func testPermissionRequestRecordsTheBlockedTool() {
+        XCTAssertEqual(written(reduce(ev("PermissionRequest", tool: "Bash")))?.blockedTool, "Bash")
+    }
+
+    func testAnotherToolFinishingKeepsTheBlock() {
+        var blocked = record(.blocked, detail: "Bash?")
+        blocked.blockedTool = "Bash"
+        XCTAssertEqual(reduce(ev("PostToolUse", tool: "Read"), blocked), .ignore)
+        XCTAssertEqual(reduce(ev("PermissionDenied", tool: "Read"), blocked), .ignore)
+    }
+
+    func testTheBlockedToolFinishingClearsTheBlock() {
+        var blocked = record(.blocked, detail: "Bash?")
+        blocked.blockedTool = "Bash"
+        XCTAssertEqual(written(reduce(ev("PostToolUse", tool: "Bash"), blocked))?.state, .working)
+    }
+
+    func testNewPromptClearsTheBlockWhateverTheTool() {
+        var blocked = record(.blocked, detail: "Bash?")
+        blocked.blockedTool = "Bash"
+        XCTAssertEqual(written(reduce(ev("UserPromptSubmit"), blocked))?.state, .working)
+    }
+
+    func testIdlePromptDoesNotOverwriteBlocked() {
+        XCTAssertEqual(reduce(ev("Notification", note: "idle_prompt"), record(.blocked, detail: "Bash?")), .ignore)
+    }
+
+    func testIdleSessionStartsWorkingOnAnyActivity() {
+        XCTAssertEqual(written(reduce(ev("PostToolUse", tool: "Read"), record(.idle)))?.state, .working)
+    }
 }

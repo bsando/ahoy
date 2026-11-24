@@ -2,7 +2,8 @@ import Foundation
 
 public enum SessionPhase: String, Codable {
     case blocked, done, working
-    /// Display only, never written by the hook: a done session that's been seen or has expired.
+    /// Waiting for a first prompt, or (display only) a done session that's been seen or expired,
+    /// or a working session that has gone quiet.
     case idle
 }
 
@@ -42,9 +43,11 @@ public struct SessionRecord: Codable, Equatable {
     public var transcriptPath: String
     public var since: Date
     public var host: HostInfo
+    /// The tool whose prompt blocked the session, so another tool finishing doesn't clear it.
+    public var blockedTool: String?
 
     public init(sessionId: String, state: SessionPhase, detail: String?, project: String, cwd: String,
-                transcriptPath: String, since: Date, host: HostInfo) {
+                transcriptPath: String, since: Date, host: HostInfo, blockedTool: String? = nil) {
         self.sessionId = sessionId
         self.state = state
         self.detail = detail
@@ -53,5 +56,6 @@ public struct SessionRecord: Codable, Equatable {
         self.transcriptPath = transcriptPath
         self.since = since
         self.host = host
+        self.blockedTool = blockedTool
     }
 }

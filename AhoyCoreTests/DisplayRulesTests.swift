@@ -95,4 +95,24 @@ final class DisplayRulesTests: XCTestCase {
         XCTAssertNil(DisplayRules.phase(for: record(.done, since: now - 60), now: now,
                                         transcriptModified: nil, movedOn: false, seen: false))
     }
+
+    func testQuietWorkingSessionIsIdle() {
+        XCTAssertEqual(DisplayRules.phase(for: record(.working, since: now - 3600), now: now,
+                                          transcriptModified: now - 11 * 60, movedOn: false, seen: false), .idle)
+    }
+
+    func testActiveWorkingSessionStaysWorking() {
+        XCTAssertEqual(DisplayRules.phase(for: record(.working, since: now - 3600), now: now,
+                                          transcriptModified: now - 60, movedOn: false, seen: false), .working)
+    }
+
+    func testBlockedThatMovedOnAndWentQuietIsIdle() {
+        XCTAssertEqual(DisplayRules.phase(for: record(.blocked, since: now - 3600), now: now,
+                                          transcriptModified: now - 11 * 60, movedOn: true, seen: false), .idle)
+    }
+
+    func testIdleRecordIsIdle() {
+        XCTAssertEqual(DisplayRules.phase(for: record(.idle, since: now - 10), now: now,
+                                          transcriptModified: now, movedOn: false, seen: false), .idle)
+    }
 }
