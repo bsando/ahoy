@@ -12,6 +12,16 @@ final class AhoySettingsTests: XCTestCase {
         let s = AhoySettings(defaults: suite)
         XCTAssertEqual(s.showOn, .every)
         XCTAssertFalse(s.quietDots)
+        XCTAssertTrue(s.ignoreViewed)
+        XCTAssertFalse(s.vsCodeInFrontIsViewed)
+    }
+
+    func testViewedSettingsRoundTrip() {
+        let s = AhoySettings(defaults: suite)
+        s.ignoreViewed = false
+        s.vsCodeInFrontIsViewed = true
+        XCTAssertFalse(AhoySettings(defaults: suite).ignoreViewed)
+        XCTAssertTrue(AhoySettings(defaults: suite).vsCodeInFrontIsViewed)
     }
 
     func testValuesRoundTrip() {
