@@ -66,4 +66,16 @@ final class ViewedSessionsTests: XCTestCase {
         XCTAssertEqual(ViewedSessions.flagged([a, b, c], viewed: ["b"]), [a, c])
         XCTAssertEqual(ViewedSessions.flagged([a], viewed: []), [a])
     }
+
+    func testDoneIsSeenOnlyByACheckThatStartedAfterItFinished() {
+        var done = record("a", HostInfo())
+        done.state = .done
+        done.since = Date(timeIntervalSince1970: 100)
+        XCTAssertTrue(ViewedSessions.marksSeen(done, viewed: ["a"], checkedAt: Date(timeIntervalSince1970: 101)))
+        XCTAssertFalse(ViewedSessions.marksSeen(done, viewed: ["a"], checkedAt: Date(timeIntervalSince1970: 99)))
+        XCTAssertFalse(ViewedSessions.marksSeen(done, viewed: ["b"], checkedAt: Date(timeIntervalSince1970: 101)))
+        var blocked = done
+        blocked.state = .blocked
+        XCTAssertFalse(ViewedSessions.marksSeen(blocked, viewed: ["a"], checkedAt: Date(timeIntervalSince1970: 101)))
+    }
 }

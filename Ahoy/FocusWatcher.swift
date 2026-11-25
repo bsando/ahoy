@@ -22,11 +22,12 @@ final class FocusWatcher {
     }
 
     private func frontChanged() {
+        // The last app's answer no longer holds; flag everything until the new app has been asked.
+        monitor.setViewed([], checkedAt: Date())
         let front = NSWorkspace.shared.frontmostApplication?.bundleIdentifier
-        guard let front, ViewedSessions.watchedApps.contains(front) else {
+        guard let front, ViewedSessions.watchedApps.contains(front), AhoySettings().ignoreViewed else {
             timer?.invalidate()
             timer = nil
-            monitor.viewed = []
             return
         }
         if timer == nil {
@@ -36,8 +37,13 @@ final class FocusWatcher {
     }
 
     private func check() {
+        guard AhoySettings().ignoreViewed else {
+            monitor.setViewed([], checkedAt: Date())
+            return
+        }
         guard !checking, let bundleId = NSWorkspace.shared.frontmostApplication?.bundleIdentifier else { return }
         checking = true
+        let started = Date()
         let desktopFiles = bundleId == ViewedSessions.claude ? desktopFocus() : [:]
         queue.async { [weak self] in
             var front = FrontSelection(bundleId: bundleId, desktopSessionId: ViewedSessions.newestFocused(desktopFiles))
@@ -45,7 +51,7 @@ final class FocusWatcher {
             case ViewedSessions.terminal:
                 front.terminalTTY = Self.osascript(#"tell application "Terminal" to tty of selected tab of front window"#)
             case ViewedSessions.iterm:
-                front.itermSessionId = Self.osascript(#"tell application "iTerm2" to id of current session of current window"#)
+                front.itermSessionId = Self.osascript(#"tell application "iTerm2" to unique id of current session of current window"#)
             default:
                 break
             }
@@ -55,8 +61,9 @@ final class FocusWatcher {
                 // The front app may have changed while the script ran; that change runs its own check.
                 guard NSWorkspace.shared.frontmostApplication?.bundleIdentifier == bundleId else { return }
                 let records = self.monitor.blocked + self.monitor.done + self.monitor.working + self.monitor.idle
-                self.monitor.viewed = ViewedSessions.ids(in: records, front: front,
-                                                         vsCodeCounts: AhoySettings().vsCodeInFrontIsViewed)
+                self.monitor.setViewed(ViewedSessions.ids(in: records, front: front,
+                                                          vsCodeCounts: AhoySettings().vsCodeInFrontIsViewed),
+                                       checkedAt: started)
             }
         }
     }
@@ -94,7 +101,11 @@ final class FocusWatcher {
         process.standardOutput = output
         process.standardError = FileHandle.nullDevice
         guard (try? process.run()) != nil else { return nil }
+        // A permission prompt or a busy app can hold an Apple event for minutes; give up and flag instead.
+        let deadline = DispatchWorkItem { if process.isRunning { process.terminate() } }
+        DispatchQueue.global().asyncAfter(deadline: .now() + 2, execute: deadline)
         process.waitUntilExit()
+        deadline.cancel()
         guard process.terminationStatus == 0 else { return nil }
         let text = String(decoding: output.fileHandleForReading.readDataToEndOfFile(), as: UTF8.self)
             .trimmingCharacters(in: .whitespacesAndNewlines)

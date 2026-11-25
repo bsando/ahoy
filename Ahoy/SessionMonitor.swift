@@ -55,8 +55,16 @@ final class SessionMonitor {
     }
 
     /// Sessions on screen right now, set by `FocusWatcher`.
-    var viewed: Set<String> = [] {
-        didSet { if viewed != oldValue { refresh() } }
+    private(set) var viewed: Set<String> = []
+    /// When the check behind `viewed` started.
+    private var viewedCheckedAt = Date.distantPast
+
+    func setViewed(_ ids: Set<String>, checkedAt: Date) {
+        viewedCheckedAt = checkedAt
+        if ids != viewed {
+            viewed = ids
+            refresh()
+        }
     }
 
     /// What the notch, bubble and menu bar icon call you to: everything not already on screen.
@@ -101,7 +109,7 @@ final class SessionMonitor {
                 store.delete(record.sessionId)
                 continue
             }
-            if record.state == .done, viewed.contains(record.sessionId), AhoySettings().ignoreViewed {
+            if AhoySettings().ignoreViewed, ViewedSessions.marksSeen(record, viewed: viewed, checkedAt: viewedCheckedAt) {
                 seen[record.sessionId] = record.since
             }
             let probe = probe(record)

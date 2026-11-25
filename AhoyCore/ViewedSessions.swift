@@ -6,7 +6,7 @@ public struct FrontSelection: Equatable {
     /// The desktop app's `local_…` id with the newest `lastFocusedAt`.
     public var desktopSessionId: String?
     public var terminalTTY: String?
-    /// iTerm2's AppleScript `id`: the UUID part of `ITERM_SESSION_ID`.
+    /// iTerm2's AppleScript `unique id`: the UUID part of `ITERM_SESSION_ID`.
     public var itermSessionId: String?
 
     public init(bundleId: String?, desktopSessionId: String? = nil, terminalTTY: String? = nil, itermSessionId: String? = nil) {
@@ -39,6 +39,7 @@ public enum ViewedSessions {
             return front.terminalTTY != nil && host.tty == front.terminalTTY
         case iterm:
             guard let id = front.itermSessionId, let full = host.itermSessionId else { return false }
+            // `unique id` in AppleScript is the part after the colon in `ITERM_SESSION_ID`.
             return full.split(separator: ":").last.map(String.init) == id
         case vsCode:
             return vsCodeCounts && host.bundleId == vsCode
@@ -49,6 +50,12 @@ public enum ViewedSessions {
 
     public static func flagged(_ records: [SessionRecord], viewed: Set<String>) -> [SessionRecord] {
         records.filter { !viewed.contains($0.sessionId) }
+    }
+
+    /// A done session counts as seen only if a check that started after it finished still found it
+    /// on screen; an older result may predate looking away.
+    public static func marksSeen(_ record: SessionRecord, viewed: Set<String>, checkedAt: Date) -> Bool {
+        record.state == .done && viewed.contains(record.sessionId) && checkedAt > record.since
     }
 
     public static func newestFocused(_ focus: [String: Date]) -> String? {
