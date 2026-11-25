@@ -56,6 +56,20 @@ final class DisplayRulesTests: XCTestCase {
         XCTAssertFalse(result.found)
     }
 
+    func testInterruptLineIsReported() throws {
+        let interrupt = #"{"type":"user","timestamp":"2026-11-24T10:00:06.000Z","message":{"content":[{"type":"text","text":"[Request interrupted by user for tool use]"}]}}"#
+        try writeTranscript([line("user", "10:00:05", content: "rejected"), interrupt])
+        let result = TranscriptProbe.userLine(after: date("10:00:02"), in: file.path, fromOffset: 0)
+        XCTAssertTrue(result.found)
+        XCTAssertTrue(result.interrupted)
+    }
+
+    func testUserLineAfterAnInterruptIsNotInterrupted() throws {
+        try writeTranscript([line("user", "10:00:05", content: "[Request interrupted by user]"),
+                             line("user", "10:00:07", content: "carry on")])
+        XCTAssertFalse(TranscriptProbe.userLine(after: date("10:00:02"), in: file.path, fromOffset: 0).interrupted)
+    }
+
     // MARK: DisplayRules
 
     private let now = Date(timeIntervalSince1970: 100_000)
@@ -114,5 +128,15 @@ final class DisplayRulesTests: XCTestCase {
     func testIdleRecordIsIdle() {
         XCTAssertEqual(DisplayRules.phase(for: record(.idle, since: now - 10), now: now,
                                           transcriptModified: now, movedOn: false, seen: false), .idle)
+    }
+
+    func testInterruptedBlockedSessionIsIdle() {
+        XCTAssertEqual(DisplayRules.phase(for: record(.blocked, since: now - 10), now: now,
+                                          transcriptModified: now, movedOn: true, interrupted: true, seen: false), .idle)
+    }
+
+    func testInterruptedWorkingSessionIsIdle() {
+        XCTAssertEqual(DisplayRules.phase(for: record(.working, since: now - 10), now: now,
+                                          transcriptModified: now, movedOn: true, interrupted: true, seen: false), .idle)
     }
 }

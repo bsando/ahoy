@@ -12,8 +12,9 @@ public enum DisplayRules {
     /// A waiting approval never times out on its own: only a session whose transcript
     /// has been silent for 12 hours (crashed or killed) is treated as abandoned.
     public static func phase(for record: SessionRecord, now: Date, transcriptModified: Date?,
-                             movedOn: Bool, seen: Bool) -> SessionPhase? {
+                             movedOn: Bool, interrupted: Bool = false, seen: Bool) -> SessionPhase? {
         guard let transcriptModified else { return nil }
+        if interrupted, record.state == .blocked || record.state == .working { return .idle }
         switch record.state {
         case .blocked:
             if movedOn { return quiet(transcriptModified, now) ? .idle : .working }

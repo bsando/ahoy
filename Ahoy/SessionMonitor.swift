@@ -24,6 +24,7 @@ final class SessionMonitor {
         let since: Date
         var offset: UInt64
         var movedOn: Bool
+        var interrupted: Bool
     }
 
     private struct Title {
@@ -86,8 +87,10 @@ final class SessionMonitor {
                 store.delete(record.sessionId)
                 continue
             }
+            let probe = probe(record)
             let phase = DisplayRules.phase(for: record, now: now, transcriptModified: modified,
-                                           movedOn: movedOn(record), seen: seen[record.sessionId] == record.since)
+                                           movedOn: probe.movedOn, interrupted: probe.interrupted,
+                                           seen: seen[record.sessionId] == record.since)
             switch phase {
             case .blocked: nextBlocked.append(record)
             case .done: nextDone.append(record)
@@ -146,24 +149,27 @@ final class SessionMonitor {
         }
     }
 
-    private func movedOn(_ record: SessionRecord) -> Bool {
-        guard record.state == .blocked else {
+    private func probe(_ record: SessionRecord) -> (movedOn: Bool, interrupted: Bool) {
+        guard record.state == .blocked || record.state == .working else {
             probes[record.sessionId] = nil
-            return false
+            return (false, false)
         }
-        var probe = probes[record.sessionId]
-        if probe?.since != record.since {
+        var current: Probe
+        if let existing = probes[record.sessionId], existing.since == record.since {
+            current = existing
+        } else {
             let size = Self.size(of: record.transcriptPath)
-            probe = Probe(since: record.since, offset: size > Self.probeWindow ? size - Self.probeWindow : 0, movedOn: false)
+            current = Probe(since: record.since, offset: size > Self.probeWindow ? size - Self.probeWindow : 0,
+                            movedOn: false, interrupted: false)
         }
-        guard var current = probe else { return false }
-        if !current.movedOn {
-            let result = TranscriptProbe.userLine(after: record.since, in: record.transcriptPath, fromOffset: current.offset)
-            current.offset = result.endOffset
-            current.movedOn = result.found
+        let result = TranscriptProbe.userLine(after: record.since, in: record.transcriptPath, fromOffset: current.offset)
+        current.offset = result.endOffset
+        if result.found {
+            current.movedOn = true
+            current.interrupted = result.interrupted
         }
         probes[record.sessionId] = current
-        return current.movedOn
+        return (current.movedOn, current.interrupted)
     }
 
     private func watchFolder() {
