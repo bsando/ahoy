@@ -79,7 +79,7 @@ final class PillPanel {
             model.expanded = true
         } else if !inside, model.expanded {
             model.expanded = false
-            monitor.markAllDoneSeen()
+            if AhoySettings().hoverMarksSeen { monitor.markAllDoneSeen() }
         }
     }
 
@@ -87,7 +87,7 @@ final class PillPanel {
         // A display unplugged under the cursor never sends the mouse-out that marks done sessions seen.
         if model.expanded {
             model.expanded = false
-            monitor.markAllDoneSeen()
+            if AhoySettings().hoverMarksSeen { monitor.markAllDoneSeen() }
         }
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         model.onResize = nil

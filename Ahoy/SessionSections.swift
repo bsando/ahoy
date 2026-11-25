@@ -5,6 +5,7 @@ import AhoyCore
 struct SessionSections: View {
     let monitor: SessionMonitor
     var dark: Bool = false
+    @AppStorage(AhoySettings.showElapsedKey) private var showElapsed = true
 
     private var primary: Color { dark ? .white : .primary }
     private var secondary: Color { dark ? .white.opacity(0.6) : .secondary }
@@ -13,8 +14,8 @@ struct SessionSections: View {
         VStack(alignment: .leading, spacing: 10) {
             section("Blocked", monitor.blocked, color: Color(nsColor: MenuBarIcon.orange))
             section("Done", monitor.done, color: Color(nsColor: MenuBarIcon.green))
-            section("Working", monitor.working, color: Color(nsColor: MenuBarIcon.blue), breathing: true)
-            section("Idle", monitor.idle, color: secondary.opacity(0.4))
+            section("Working", monitor.visibleWorking, color: Color(nsColor: MenuBarIcon.blue), breathing: true)
+            section("Idle", monitor.visibleIdle, color: secondary.opacity(0.4))
         }
     }
 
@@ -45,10 +46,12 @@ struct SessionSections: View {
                 Text(detail).foregroundStyle(secondary)
             }
             Spacer()
-            TimelineView(.everyMinute) { context in
-                Text(Elapsed.short(from: record.since, to: context.date))
-                    .font(.caption.monospacedDigit())
-                    .foregroundStyle(secondary)
+            if showElapsed {
+                TimelineView(.everyMinute) { context in
+                    Text(Elapsed.short(from: record.since, to: context.date))
+                        .font(.caption.monospacedDigit())
+                        .foregroundStyle(secondary)
+                }
             }
         }
         .lineLimit(1)

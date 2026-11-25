@@ -76,10 +76,15 @@ final class SessionMonitor {
         AhoySettings().ignoreViewed ? ViewedSessions.flagged(done, viewed: viewed) : done
     }
 
-    var isEmpty: Bool { blocked.isEmpty && done.isEmpty && working.isEmpty && idle.isEmpty }
+    var visibleWorking: [SessionRecord] { AhoySettings().showWorking ? working : [] }
+    var visibleIdle: [SessionRecord] { AhoySettings().showIdle ? idle : [] }
+
+    /// Nothing in the lists, after the working and idle toggles, so there's nothing to open.
+    var isEmpty: Bool { blocked.isEmpty && done.isEmpty && visibleWorking.isEmpty && visibleIdle.isEmpty }
 
     func title(for record: SessionRecord) -> String {
-        titles[record.sessionId].flatMap { $0.desktop?.title ?? $0.transcript.best } ?? record.project
+        let title = titles[record.sessionId].flatMap { $0.desktop?.title ?? $0.transcript.best }
+        return SessionNaming.name(title: title, folder: record.project, by: AhoySettings().nameBy)
     }
 
     func markSeen(_ sessionId: String) {
@@ -96,7 +101,9 @@ final class SessionMonitor {
 
     func refresh() {
         let now = Date()
-        let sweep = now.timeIntervalSince(lastSweep) > 3600
+        let settings = AhoySettings()
+        // Often enough to honour the shortest "remove inactive sessions" choice of an hour.
+        let sweep = now.timeIntervalSince(lastSweep) > 300
         if sweep { lastSweep = now }
 
         var nextBlocked: [SessionRecord] = [], nextDone: [SessionRecord] = [], nextWorking: [SessionRecord] = [], nextIdle: [SessionRecord] = []
@@ -105,17 +112,19 @@ final class SessionMonitor {
             // open a new session instead.
             guard !updateTitle(record) else { continue }
             let modified = Self.modificationDate(of: record.transcriptPath)
-            if sweep, DisplayRules.shouldSweep(phase: nil, transcriptModified: modified, now: now, idleAfter: DisplayRules.sweepAfter) {
-                store.delete(record.sessionId)
-                continue
-            }
-            if AhoySettings().ignoreViewed, ViewedSessions.marksSeen(record, viewed: viewed, checkedAt: viewedCheckedAt) {
+            if settings.ignoreViewed, ViewedSessions.marksSeen(record, viewed: viewed, checkedAt: viewedCheckedAt) {
                 seen[record.sessionId] = record.since
             }
             let probe = probe(record)
             let phase = DisplayRules.phase(for: record, now: now, transcriptModified: modified,
                                            movedOn: probe.movedOn, interrupted: probe.interrupted,
-                                           seen: seen[record.sessionId] == record.since)
+                                           seen: seen[record.sessionId] == record.since,
+                                           doneLifetime: Double(settings.doneMinutes) * 60)
+            if sweep, DisplayRules.shouldSweep(phase: phase, transcriptModified: modified, now: now,
+                                               idleAfter: Double(settings.sweepHours) * 3600) {
+                store.delete(record.sessionId)
+                continue
+            }
             switch phase {
             case .blocked: nextBlocked.append(record)
             case .done: nextDone.append(record)

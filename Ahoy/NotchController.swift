@@ -19,7 +19,10 @@ final class NotchController {
         self.monitor = monitor
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.rebuild(force: true) }
-        settingsWatcher.onChange = { [weak self] in self?.rebuild(force: false) }
+        settingsWatcher.onChange = { [weak self] in
+            self?.rebuild(force: false)
+            self?.monitor.refresh()
+        }
         // A global mouse-moved monitor needs no Accessibility permission; the local one covers Ahoy being active.
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in self?.track() }) {
@@ -63,11 +66,9 @@ final class NotchController {
     }
 
     private func tapped() {
-        switch PillState.from(blocked: monitor.flaggedBlocked, done: monitor.flaggedDone) {
-        case .blocked: if let record = monitor.flaggedBlocked.first { Jumper.open(record, monitor: monitor) }
-        case .done: if let record = monitor.flaggedDone.last { Jumper.open(record, monitor: monitor) }
-        case .quiet, .busy: break
-        }
+        guard let record = ClickTarget.pick(blocked: monitor.flaggedBlocked, done: monitor.flaggedDone,
+                                            opens: AhoySettings().clickOpens) else { return }
+        Jumper.open(record, monitor: monitor)
     }
 }
 
@@ -75,7 +76,7 @@ final class NotchController {
 /// also sees `defaults write` from Terminal.
 private final class SettingsWatcher: NSObject {
     var onChange: (() -> Void)?
-    private let keys = [AhoySettings.showOnKey, AhoySettings.quietDotsKey]
+    private let keys = AhoySettings.liveKeys
 
     override init() {
         super.init()
