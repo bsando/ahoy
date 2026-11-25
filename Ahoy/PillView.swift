@@ -5,6 +5,7 @@ import AhoyCore
 final class NotchModel {
     var geometry: NotchGeometry?
     var expanded = false
+    var showDots = false
     /// The pill's drawn size, measured by SwiftUI, so the controller can hit-test exactly what's visible.
     var drawnSize: CGSize = .zero {
         didSet { if drawnSize != oldValue { onResize?() } }
@@ -19,7 +20,10 @@ struct PillView: View {
 
     static let maxHeight: CGFloat = 400
 
-    private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done, title: monitor.title) }
+    private var state: PillState {
+        PillState.from(blocked: monitor.blocked, done: monitor.done, working: monitor.working, idle: monitor.idle,
+                       showDots: model.showDots, title: monitor.title)
+    }
 
     var body: some View {
         if let geometry = model.geometry {

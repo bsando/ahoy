@@ -1,29 +1,25 @@
 import AppKit
-import SwiftUI
 import AhoyCore
 
-/// Owns the borderless panel that draws the pill over the notch.
+/// Keeps one `PillPanel` on each screen the "Show on" setting picks.
 final class NotchController {
     private let monitor: SessionMonitor
-    private let model = NotchModel()
-    private let panel: NSPanel
+    private var panels: [PillPanel] = []
+    private var layout: Layout?
     private var monitors: [Any] = []
+
+    private struct Layout: Equatable {
+        var frames: [CGRect]
+        var notches: [Bool]
+        var showOn: ScreenChoice
+    }
 
     init(monitor: SessionMonitor) {
         self.monitor = monitor
-        panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
-        panel.isOpaque = false
-        panel.backgroundColor = .clear
-        panel.hasShadow = false
-        panel.level = NSWindow.Level(rawValue: NSWindow.Level.statusBar.rawValue + 1)
-        panel.collectionBehavior = [.canJoinAllSpaces, .stationary, .fullScreenAuxiliary, .ignoresCycle]
-        panel.ignoresMouseEvents = true
-        panel.contentView = NSHostingView(rootView: PillView(monitor: monitor, model: model) { [weak self] in self?.tapped() })
-        // The pill can shrink under a resting cursor; re-check the hit area whenever its size changes.
-        model.onResize = { [weak self] in self?.track() }
-
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
-                                               object: nil, queue: .main) { [weak self] _ in self?.place() }
+                                               object: nil, queue: .main) { [weak self] _ in self?.rebuild(force: true) }
+        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
+                                               object: nil, queue: .main) { [weak self] _ in self?.rebuild(force: false) }
         // A global mouse-moved monitor needs no Accessibility permission; the local one covers Ahoy being active.
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in self?.track() }) {
@@ -35,45 +31,39 @@ final class NotchController {
         }) {
             monitors.append(local)
         }
-        place()
+        rebuild(force: true)
     }
 
-    private var state: PillState { PillState.from(blocked: monitor.blocked, done: monitor.done, title: monitor.title) }
+    private static func geometry(for screen: NSScreen) -> NotchGeometry? {
+        NotchGeometry(screenFrame: screen.frame, safeAreaTop: screen.safeAreaInsets.top,
+                      auxiliaryLeft: screen.auxiliaryTopLeftArea, auxiliaryRight: screen.auxiliaryTopRightArea)
+    }
 
-    private func place() {
-        model.expanded = false
-        panel.ignoresMouseEvents = true
-        let screen = NSScreen.screens.first { $0.safeAreaInsets.top > 0 }
-        guard let screen,
-              let geometry = NotchGeometry(screenFrame: screen.frame, safeAreaTop: screen.safeAreaInsets.top,
-                                           auxiliaryLeft: screen.auxiliaryTopLeftArea,
-                                           auxiliaryRight: screen.auxiliaryTopRightArea) else {
-            model.geometry = nil
-            panel.orderOut(nil)
-            return
+    /// Display changes always rebuild, since a screen can move without the list changing.
+    /// Defaults change for many reasons, so those only rebuild when "Show on" changed.
+    private func rebuild(force: Bool) {
+        let settings = AhoySettings()
+        let screens = NSScreen.screens
+        let notchGeometries = screens.map(Self.geometry(for:))
+        let next = Layout(frames: screens.map(\.frame), notches: notchGeometries.map { $0 != nil }, showOn: settings.showOn)
+        for panel in panels { panel.model.showDots = settings.quietDots }
+        guard force || next != layout else { return }
+        layout = next
+
+        panels.forEach { $0.close() }
+        let infos = screens.indices.map { ScreenInfo(id: $0, hasNotch: notchGeometries[$0] != nil) }
+        panels = settings.showOn.screens(from: infos).map { info in
+            let geometry = notchGeometries[info.id] ?? NotchGeometry(bubbleOn: screens[info.id].frame)
+            return PillPanel(geometry: geometry, monitor: monitor, showDots: settings.quietDots) { [weak self] in self?.tapped() }
         }
-        model.geometry = geometry
-        let widest = geometry.expandedWidth(for: .blocked(title: "", detail: nil, others: 0))
-        panel.setFrame(geometry.frame(size: CGSize(width: widest, height: PillView.maxHeight)), display: true)
-        panel.orderFrontRegardless()
     }
 
     private func track() {
-        guard let geometry = model.geometry else { return }
-        let pill = geometry.frame(size: model.drawnSize).insetBy(dx: -2, dy: -2)
-        let inside = pill.contains(NSEvent.mouseLocation)
-        panel.ignoresMouseEvents = !inside
-        // Even a quiet notch expands, so your sessions are always one hover away.
-        if inside, !model.expanded, !monitor.isEmpty {
-            model.expanded = true
-        } else if !inside, model.expanded {
-            model.expanded = false
-            monitor.markAllDoneSeen()
-        }
+        panels.forEach { $0.track() }
     }
 
     private func tapped() {
-        switch state {
+        switch PillState.from(blocked: monitor.blocked, done: monitor.done) {
         case .blocked: if let record = monitor.blocked.first { Jumper.open(record, monitor: monitor) }
         case .done: if let record = monitor.done.last { Jumper.open(record, monitor: monitor) }
         case .quiet, .busy: break
