@@ -79,7 +79,7 @@ struct PillView: View {
 
     @ViewBuilder private var rightWing: some View {
         switch state {
-        case .quiet:
+        case .quiet, .busy:
             EmptyView()
         case .done:
             Image(systemName: "checkmark.circle.fill")

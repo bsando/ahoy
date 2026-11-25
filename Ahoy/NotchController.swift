@@ -76,7 +76,7 @@ final class NotchController {
         switch state {
         case .blocked: if let record = monitor.blocked.first { Jumper.open(record, monitor: monitor) }
         case .done: if let record = monitor.done.last { Jumper.open(record, monitor: monitor) }
-        case .quiet: break
+        case .quiet, .busy: break
         }
     }
 }

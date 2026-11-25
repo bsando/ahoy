@@ -72,4 +72,47 @@ final class NotchGeometryTests: XCTestCase {
         XCTAssertEqual(PillState.from(blocked: [a], done: [], title: { "Title of \($0.sessionId)" }),
                        .blocked(title: "Title of a", detail: "Bash?", others: 0))
     }
+
+    private let external = CGRect(x: 1710, y: 0, width: 2560, height: 1440)
+
+    func testBubbleQuietCapsule() {
+        let g = NotchGeometry(bubbleOn: external)
+        XCTAssertEqual(g.kind, .bubble)
+        XCTAssertEqual(g.notch, CGRect(x: 1710 + 1250, y: 1440 - 3 - 18, width: 60, height: 18))
+    }
+
+    func testBubbleWidths() {
+        let g = NotchGeometry(bubbleOn: external)
+        XCTAssertEqual(g.collapsedSize(for: .done), CGSize(width: 60, height: 18))
+        XCTAssertEqual(g.collapsedSize(for: blocked), CGSize(width: 240, height: 18))
+        XCTAssertEqual(g.collapsedSize(for: .busy(dots: [.working])), CGSize(width: 60, height: 18))
+        XCTAssertEqual(g.expandedWidth(for: blocked), 420)
+    }
+
+    func testBubbleFrameSitsBelowTheTop() {
+        let g = NotchGeometry(bubbleOn: external)
+        XCTAssertEqual(g.frame(size: CGSize(width: 240, height: 18)),
+                       CGRect(x: 1710 + 1160, y: 1440 - 3 - 18, width: 240, height: 18))
+    }
+
+    func testNotchBusyWing() {
+        XCTAssertEqual(geometry.kind, .notch)
+        XCTAssertEqual(geometry.collapsedSize(for: .busy(dots: [.working])), CGSize(width: 209 + 100, height: 38))
+    }
+
+    func testBusyDotsCapAtFourWorkingFirst() {
+        let w = (1...3).map { record("w\($0)", since: Double($0)) }
+        let i = (1...3).map { record("i\($0)", since: Double($0)) }
+        XCTAssertEqual(PillState.from(blocked: [], done: [], working: w, idle: i, showDots: true),
+                       .busy(dots: [.working, .working, .working, .idle]))
+    }
+
+    func testDotsOffStaysQuiet() {
+        XCTAssertEqual(PillState.from(blocked: [], done: [], working: [record("w", since: 1)], idle: [], showDots: false), .quiet)
+    }
+
+    func testDoneBeatsDots() {
+        XCTAssertEqual(PillState.from(blocked: [], done: [record("d", since: 1)], working: [record("w", since: 1)],
+                                      idle: [], showDots: true), .done)
+    }
 }
