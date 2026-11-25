@@ -4,6 +4,8 @@ import AhoyCore
 struct SessionListView: View {
     let monitor: SessionMonitor
     @State private var hookStatus = HookSetup.status()
+    @AppStorage("settingsTab") private var settingsTab = "general"
+    @Environment(\.openSettings) private var openSettings
 
     var body: some View {
         VStack(alignment: .leading, spacing: 10) {
@@ -26,23 +28,28 @@ struct SessionListView: View {
 
     @ViewBuilder
     private var footer: some View {
-        HStack {
-            switch hookStatus {
-            case .installed:
-                Label("Hooks installed", systemImage: "checkmark.circle").foregroundStyle(.secondary)
-                Spacer()
-                Button("Uninstall") { HookSetup.uninstall(); hookStatus = HookSetup.status() }
-            case .notInstalled:
-                Button("Install hooks…") { HookSetup.install(); hookStatus = HookSetup.status() }
-                Spacer()
-            case .stale:
-                Label("Hooks point at a moved app", systemImage: "exclamationmark.triangle")
+        if hookStatus != .installed {
+            HStack {
+                Label(hookStatus == .notInstalled ? "Hooks not installed" : "Hooks point at a moved app",
+                      systemImage: "exclamationmark.triangle")
                     .foregroundStyle(Color(nsColor: MenuBarIcon.orange))
                 Spacer()
-                Button("Repair") { HookSetup.install(); hookStatus = HookSetup.status() }
+                Button("Open Settings") { showSettings(tab: "claudeCode") }
             }
+            .font(.callout)
+        }
+        HStack {
+            Button("Settings…") { showSettings() }
+            Spacer()
             Button("Quit") { NSApp.terminate(nil) }
         }
         .font(.callout)
+    }
+
+    /// Ahoy has no Dock icon, so it must come forward itself or the window opens behind other apps.
+    private func showSettings(tab: String? = nil) {
+        if let tab { settingsTab = tab }
+        NSApp.activate()
+        openSettings()
     }
 }

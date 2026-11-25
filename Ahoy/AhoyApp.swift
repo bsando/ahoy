@@ -12,5 +12,9 @@ struct AhoyApp: App {
                                              done: appDelegate.monitor.flaggedDone.count))
         }
         .menuBarExtraStyle(.window)
+
+        Settings {
+            SettingsView()
+        }
     }
 }
