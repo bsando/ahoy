@@ -54,7 +54,7 @@ final class NotchController {
         let infos = screens.indices.map { ScreenInfo(id: $0, hasNotch: notchGeometries[$0] != nil) }
         panels = settings.showOn.screens(from: infos).map { info in
             let geometry = notchGeometries[info.id] ?? NotchGeometry(bubbleOn: screens[info.id].frame)
-            return PillPanel(geometry: geometry, monitor: monitor, showDots: settings.quietDots) { [weak self] in self?.tapped() }
+            return PillPanel(geometry: geometry, screenFrame: screens[info.id].frame, monitor: monitor, showDots: settings.quietDots) { [weak self] in self?.tapped() }
         }
     }
 

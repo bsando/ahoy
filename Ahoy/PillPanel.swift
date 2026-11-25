@@ -7,9 +7,12 @@ final class PillPanel {
     let model = NotchModel()
     private let panel: NSPanel
     private let monitor: SessionMonitor
+    private let screenFrame: CGRect
+    private var observers: [NSObjectProtocol] = []
 
-    init(geometry: NotchGeometry, monitor: SessionMonitor, showDots: Bool, onTap: @escaping () -> Void) {
+    init(geometry: NotchGeometry, screenFrame: CGRect, monitor: SessionMonitor, showDots: Bool, onTap: @escaping () -> Void) {
         self.monitor = monitor
+        self.screenFrame = screenFrame
         model.geometry = geometry
         model.showDots = showDots
         panel = NSPanel(contentRect: .zero, styleMask: [.borderless, .nonactivatingPanel], backing: .buffered, defer: false)
@@ -26,12 +29,49 @@ final class PillPanel {
         let widest = geometry.expandedWidth(for: .blocked(title: "", detail: nil, others: 0))
         panel.setFrame(geometry.frame(size: CGSize(width: widest, height: PillView.maxHeight)), display: true)
         panel.orderFrontRegardless()
+
+        // A notch screen keeps its black strip in full screen, so only the bubble needs to get out of the way.
+        if geometry.kind == .bubble {
+            let center = NSWorkspace.shared.notificationCenter
+            for name in [NSWorkspace.activeSpaceDidChangeNotification, NSWorkspace.didActivateApplicationNotification] {
+                observers.append(center.addObserver(forName: name, object: nil, queue: .main) { [weak self] _ in
+                    self?.checkFullScreen()
+                })
+            }
+            checkFullScreen()
+        }
+    }
+
+    private func checkFullScreen() {
+        model.fullScreen = FullScreen.covers(screenFrame, windows: Self.visibleWindowFrames())
+    }
+
+    /// Window bounds need no Screen Recording permission. They come in top-left coordinates
+    /// from the primary display, so they're flipped to match `NSScreen` frames.
+    private static func visibleWindowFrames() -> [CGRect] {
+        guard let list = CGWindowListCopyWindowInfo([.optionOnScreenOnly, .excludeDesktopElements], kCGNullWindowID)
+                as? [[String: Any]],
+              let primaryHeight = NSScreen.screens.first?.frame.height else { return [] }
+        return list.compactMap { info in
+            guard info[kCGWindowLayer as String] as? Int == 0,
+                  let bounds = info[kCGWindowBounds as String] as? NSDictionary,
+                  let rect = CGRect(dictionaryRepresentation: bounds) else { return nil }
+            return CGRect(x: rect.minX, y: primaryHeight - rect.maxY, width: rect.width, height: rect.height)
+        }
+    }
+
+    private var quiet: Bool {
+        switch PillState.from(blocked: monitor.blocked, done: monitor.done) {
+        case .quiet, .busy: true
+        case .done, .blocked: false
+        }
     }
 
     func track() {
         guard let geometry = model.geometry else { return }
         let pill = geometry.frame(size: model.drawnSize).insetBy(dx: -2, dy: -2)
-        let inside = pill.contains(NSEvent.mouseLocation)
+        let hidden = model.fullScreen && quiet && !model.expanded
+        let inside = !hidden && pill.contains(NSEvent.mouseLocation)
         panel.ignoresMouseEvents = !inside
         // Even a quiet pill expands, so your sessions are always one hover away.
         if inside, !model.expanded, !monitor.isEmpty {
@@ -43,6 +83,7 @@ final class PillPanel {
     }
 
     func close() {
+        observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         model.onResize = nil
         panel.orderOut(nil)
         panel.close()

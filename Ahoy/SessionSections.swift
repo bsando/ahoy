@@ -58,7 +58,7 @@ struct SessionSections: View {
 }
 
 /// A working session's dot: a slow glow, calmer than the blocked pulse.
-private struct BreathingDot: View {
+struct BreathingDot: View {
     let color: Color
     @State private var inhale = false
 
