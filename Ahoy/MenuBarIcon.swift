@@ -5,6 +5,7 @@ import AppKit
 enum MenuBarIcon {
     static let orange = NSColor(srgbRed: 1.0, green: 0x9F / 255.0, blue: 0x0A / 255.0, alpha: 1)
     static let green = NSColor(srgbRed: 0x30 / 255.0, green: 0xD1 / 255.0, blue: 0x58 / 255.0, alpha: 1)
+    static let blue = NSColor(srgbRed: 0x40 / 255.0, green: 0xB0 / 255.0, blue: 0xFF / 255.0, alpha: 1)
 
     private static let pointSize: CGFloat = 14
 

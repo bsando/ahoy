@@ -13,29 +13,33 @@ struct SessionSections: View {
         VStack(alignment: .leading, spacing: 10) {
             section("Blocked", monitor.blocked, color: Color(nsColor: MenuBarIcon.orange))
             section("Done", monitor.done, color: Color(nsColor: MenuBarIcon.green))
-            section("Working", monitor.working, color: secondary)
+            section("Working", monitor.working, color: Color(nsColor: MenuBarIcon.blue), breathing: true)
             section("Idle", monitor.idle, color: secondary.opacity(0.4))
         }
     }
 
     @ViewBuilder
-    private func section(_ title: String, _ records: [SessionRecord], color: Color) -> some View {
+    private func section(_ title: String, _ records: [SessionRecord], color: Color, breathing: Bool = false) -> some View {
         if !records.isEmpty {
             VStack(alignment: .leading, spacing: 4) {
                 Text(title.uppercased())
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(secondary)
                 ForEach(records, id: \.sessionId) { record in
-                    Button { Jumper.open(record, monitor: monitor) } label: { row(record, color: color) }
+                    Button { Jumper.open(record, monitor: monitor) } label: { row(record, color: color, breathing: breathing) }
                         .buttonStyle(.plain)
                 }
             }
         }
     }
 
-    private func row(_ record: SessionRecord, color: Color) -> some View {
+    private func row(_ record: SessionRecord, color: Color, breathing: Bool) -> some View {
         HStack(spacing: 8) {
-            Circle().fill(color).frame(width: 7, height: 7)
+            if breathing {
+                BreathingDot(color: color)
+            } else {
+                Circle().fill(color).frame(width: 7, height: 7)
+            }
             Text(monitor.title(for: record)).fontWeight(.medium).foregroundStyle(primary)
             if let detail = record.detail {
                 Text(detail).foregroundStyle(secondary)
@@ -50,5 +54,20 @@ struct SessionSections: View {
         .lineLimit(1)
         .contentShape(Rectangle())
         .padding(.vertical, 3)
+    }
+}
+
+/// A working session's dot: a slow glow, calmer than the blocked pulse.
+private struct BreathingDot: View {
+    let color: Color
+    @State private var inhale = false
+
+    var body: some View {
+        Circle()
+            .fill(color)
+            .frame(width: 7, height: 7)
+            .shadow(color: color.opacity(inhale ? 0.9 : 0), radius: inhale ? 4 : 0)
+            .scaleEffect(inhale ? 1.15 : 0.9)
+            .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { inhale = true } }
     }
 }
