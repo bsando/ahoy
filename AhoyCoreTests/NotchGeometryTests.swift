@@ -97,7 +97,7 @@ final class NotchGeometryTests: XCTestCase {
 
     func testNotchBusyWing() {
         XCTAssertEqual(geometry.kind, .notch)
-        XCTAssertEqual(geometry.collapsedSize(for: .busy(dots: [.working])), CGSize(width: 209 + 100, height: 38))
+        XCTAssertEqual(geometry.collapsedSize(for: .busy(dots: [.working])), CGSize(width: 209 + 108, height: 38))
     }
 
     func testBusyDotsCapAtFourWorkingFirst() {

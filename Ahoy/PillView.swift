@@ -122,7 +122,7 @@ struct PillView: View {
         case .blocked(_, let detail, let others):
             HStack(spacing: 6) {
                 if let detail {
-                    Text(detail).font(.system(size: 12)).opacity(0.7)
+                    Text(detail).font(.system(size: 12)).opacity(0.75)
                 }
                 if others > 0 {
                     Text("+\(others)")
@@ -182,7 +182,7 @@ private struct PulseDot: View {
         Circle()
             .fill(orange)
             .frame(width: 8, height: 8)
-            .shadow(color: glow ? orange : .clear, radius: 4)
+            .shadow(color: orange, radius: glow ? 4 : 0)
             .opacity(bright ? 1 : 0.35)
             .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { bright = true } }
     }

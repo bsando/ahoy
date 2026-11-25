@@ -71,10 +71,11 @@ final class PillPanel {
         guard let geometry = model.geometry else { return }
         let pill = geometry.frame(size: model.drawnSize).insetBy(dx: -2, dy: -2)
         let hidden = model.fullScreen && quiet && !model.expanded
-        let inside = !hidden && pill.contains(NSEvent.mouseLocation)
+        // With no sessions there's nothing to open, so the quiet pill must not swallow menu bar clicks.
+        let inside = !hidden && !monitor.isEmpty && pill.contains(NSEvent.mouseLocation)
         panel.ignoresMouseEvents = !inside
         // Even a quiet pill expands, so your sessions are always one hover away.
-        if inside, !model.expanded, !monitor.isEmpty {
+        if inside, !model.expanded {
             model.expanded = true
         } else if !inside, model.expanded {
             model.expanded = false
@@ -83,6 +84,11 @@ final class PillPanel {
     }
 
     func close() {
+        // A display unplugged under the cursor never sends the mouse-out that marks done sessions seen.
+        if model.expanded {
+            model.expanded = false
+            monitor.markAllDoneSeen()
+        }
         observers.forEach { NSWorkspace.shared.notificationCenter.removeObserver($0) }
         model.onResize = nil
         panel.orderOut(nil)

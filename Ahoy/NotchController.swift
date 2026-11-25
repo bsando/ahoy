@@ -7,6 +7,7 @@ final class NotchController {
     private var panels: [PillPanel] = []
     private var layout: Layout?
     private var monitors: [Any] = []
+    private let settingsWatcher = SettingsWatcher()
 
     private struct Layout: Equatable {
         var frames: [CGRect]
@@ -18,8 +19,7 @@ final class NotchController {
         self.monitor = monitor
         NotificationCenter.default.addObserver(forName: NSApplication.didChangeScreenParametersNotification,
                                                object: nil, queue: .main) { [weak self] _ in self?.rebuild(force: true) }
-        NotificationCenter.default.addObserver(forName: UserDefaults.didChangeNotification,
-                                               object: nil, queue: .main) { [weak self] _ in self?.rebuild(force: false) }
+        settingsWatcher.onChange = { [weak self] in self?.rebuild(force: false) }
         // A global mouse-moved monitor needs no Accessibility permission; the local one covers Ahoy being active.
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]
         if let global = NSEvent.addGlobalMonitorForEvents(matching: events, handler: { [weak self] _ in self?.track() }) {
@@ -68,5 +68,26 @@ final class NotchController {
         case .done: if let record = monitor.done.last { Jumper.open(record, monitor: monitor) }
         case .quiet, .busy: break
         }
+    }
+}
+
+/// `UserDefaults.didChangeNotification` only covers changes made inside Ahoy; key-value observing
+/// also sees `defaults write` from Terminal.
+private final class SettingsWatcher: NSObject {
+    var onChange: (() -> Void)?
+    private let keys = [AhoySettings.showOnKey, AhoySettings.quietDotsKey]
+
+    override init() {
+        super.init()
+        for key in keys { UserDefaults.standard.addObserver(self, forKeyPath: key, options: [], context: nil) }
+    }
+
+    deinit {
+        for key in keys { UserDefaults.standard.removeObserver(self, forKeyPath: key) }
+    }
+
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?,
+                               change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        DispatchQueue.main.async { [weak self] in self?.onChange?() }
     }
 }

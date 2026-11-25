@@ -29,7 +29,7 @@ public struct NotchGeometry: Equatable {
 
     public static let doneWing: CGFloat = 30
     public static let blockedWing: CGFloat = 120
-    public static let dotsWing: CGFloat = 50
+    public static let dotsWing: CGFloat = 54
     public static let expandedMinWidth: CGFloat = 420
     public static let bubbleQuietSize = CGSize(width: 60, height: 18)
     public static let bubbleTopInset: CGFloat = 3
