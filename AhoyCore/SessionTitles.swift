@@ -4,17 +4,20 @@ import Foundation
 public struct DesktopSession: Equatable {
     public var title: String?
     public var isArchived: Bool
+    public var lastFocusedAt: Date?
 
-    public init(title: String?, isArchived: Bool) {
+    public init(title: String?, isArchived: Bool, lastFocusedAt: Date? = nil) {
         self.title = title
         self.isArchived = isArchived
+        self.lastFocusedAt = lastFocusedAt
     }
 
     public static func read(from url: URL) -> DesktopSession? {
         guard let data = try? Data(contentsOf: url),
               let object = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else { return nil }
         return DesktopSession(title: SessionTitles.nonEmpty(object["title"] as? String),
-                              isArchived: object["isArchived"] as? Bool ?? false)
+                              isArchived: object["isArchived"] as? Bool ?? false,
+                              lastFocusedAt: (object["lastFocusedAt"] as? Double).map { Date(timeIntervalSince1970: $0 / 1000) })
     }
 }
 
