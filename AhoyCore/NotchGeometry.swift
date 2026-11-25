@@ -12,9 +12,11 @@ public enum PillState: Equatable {
     /// Expects both lists oldest first, as `SessionMonitor` keeps them.
     public static func from(blocked: [SessionRecord], done: [SessionRecord],
                             working: [SessionRecord] = [], idle: [SessionRecord] = [], showDots: Bool = false,
+                            opens: ClickOpens = .longestWaiting,
                             title: (SessionRecord) -> String = { $0.project }) -> PillState {
-        if let first = blocked.first {
-            return .blocked(title: title(first), detail: first.detail, others: blocked.count - 1)
+        // Show the session a click would open.
+        if let shown = ClickTarget.pick(blocked: blocked, done: [], opens: opens) {
+            return .blocked(title: title(shown), detail: shown.detail, others: blocked.count - 1)
         }
         if !done.isEmpty { return .done }
         let dots = (working.map { _ in SessionPhase.working } + idle.map { _ in SessionPhase.idle }).prefix(maxDots)

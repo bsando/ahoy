@@ -69,22 +69,37 @@ final class SessionMonitor {
 
     /// What the notch, bubble and menu bar icon call you to: everything not already on screen.
     var flaggedBlocked: [SessionRecord] {
-        AhoySettings().ignoreViewed ? ViewedSessions.flagged(blocked, viewed: viewed) : blocked
+        settings.ignoreViewed ? ViewedSessions.flagged(blocked, viewed: viewed) : blocked
     }
 
     var flaggedDone: [SessionRecord] {
-        AhoySettings().ignoreViewed ? ViewedSessions.flagged(done, viewed: viewed) : done
+        settings.ignoreViewed ? ViewedSessions.flagged(done, viewed: viewed) : done
     }
 
-    var visibleWorking: [SessionRecord] { AhoySettings().showWorking ? working : [] }
-    var visibleIdle: [SessionRecord] { AhoySettings().showIdle ? idle : [] }
+    /// Bumped when a setting changes, so views that only depend on settings re-render:
+    /// setting the session lists to equal values doesn't notify observers.
+    private(set) var settingsVersion = 0
+
+    func settingsChanged() {
+        settingsVersion += 1
+        refresh()
+    }
+
+    private var settings: AhoySettings {
+        _ = settingsVersion
+        return AhoySettings()
+    }
+
+    var clickOpens: ClickOpens { settings.clickOpens }
+    var visibleWorking: [SessionRecord] { settings.showWorking ? working : [] }
+    var visibleIdle: [SessionRecord] { settings.showIdle ? idle : [] }
 
     /// Nothing in the lists, after the working and idle toggles, so there's nothing to open.
     var isEmpty: Bool { blocked.isEmpty && done.isEmpty && visibleWorking.isEmpty && visibleIdle.isEmpty }
 
     func title(for record: SessionRecord) -> String {
         let title = titles[record.sessionId].flatMap { $0.desktop?.title ?? $0.transcript.best }
-        return SessionNaming.name(title: title, folder: record.project, by: AhoySettings().nameBy)
+        return SessionNaming.name(title: title, folder: record.project, by: settings.nameBy)
     }
 
     func markSeen(_ sessionId: String) {

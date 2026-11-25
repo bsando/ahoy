@@ -115,4 +115,12 @@ final class NotchGeometryTests: XCTestCase {
         XCTAssertEqual(PillState.from(blocked: [], done: [record("d", since: 1)], working: [record("w", since: 1)],
                                       idle: [], showDots: true), .done)
     }
+
+    func testPillNamesTheSessionAClickOpens() {
+        let old = record("old", since: 1), new = record("new", since: 2)
+        XCTAssertEqual(PillState.from(blocked: [old, new], done: [], opens: .mostRecent),
+                       .blocked(title: "p-new", detail: nil, others: 1))
+        XCTAssertEqual(PillState.from(blocked: [old, new], done: []),
+                       .blocked(title: "p-old", detail: nil, others: 1))
+    }
 }

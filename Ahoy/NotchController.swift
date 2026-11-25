@@ -21,7 +21,7 @@ final class NotchController {
                                                object: nil, queue: .main) { [weak self] _ in self?.rebuild(force: true) }
         settingsWatcher.onChange = { [weak self] in
             self?.rebuild(force: false)
-            self?.monitor.refresh()
+            self?.monitor.settingsChanged()
         }
         // A global mouse-moved monitor needs no Accessibility permission; the local one covers Ahoy being active.
         let events: NSEvent.EventTypeMask = [.mouseMoved, .leftMouseDragged]

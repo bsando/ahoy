@@ -24,7 +24,7 @@ struct PillView: View {
 
     private var state: PillState {
         PillState.from(blocked: monitor.flaggedBlocked, done: monitor.flaggedDone, working: monitor.working, idle: monitor.idle,
-                       showDots: model.showDots, title: monitor.title)
+                       showDots: model.showDots, opens: monitor.clickOpens, title: monitor.title)
     }
 
     var body: some View {

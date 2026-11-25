@@ -24,11 +24,12 @@ private struct GeneralTab: View {
     var body: some View {
         Form {
             Section {
-                Toggle("Open Ahoy at login", isOn: $openAtLogin)
-                    .onChange(of: openAtLogin) { _, on in
-                        loginProblem = LoginItem.set(on)
-                        openAtLogin = LoginItem.isEnabled
-                    }
+                // A plain binding, not onChange: flipping the toggle back after a failure must not
+                // run a second register or unregister that undoes the first and hides the reason.
+                Toggle("Open Ahoy at login", isOn: Binding(get: { openAtLogin }, set: { on in
+                    loginProblem = LoginItem.set(on)
+                    openAtLogin = LoginItem.isEnabled
+                }))
                 if let loginProblem {
                     HStack {
                         Text(loginProblem).font(.callout).foregroundStyle(.secondary)
