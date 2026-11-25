@@ -12,7 +12,8 @@ public enum DisplayRules {
     /// A waiting approval never times out on its own: only a session whose transcript
     /// has been silent for 12 hours (crashed or killed) is treated as abandoned.
     public static func phase(for record: SessionRecord, now: Date, transcriptModified: Date?,
-                             movedOn: Bool, interrupted: Bool = false, seen: Bool) -> SessionPhase? {
+                             movedOn: Bool, interrupted: Bool = false, seen: Bool,
+                             doneLifetime: TimeInterval = DisplayRules.doneLifetime) -> SessionPhase? {
         guard let transcriptModified else { return nil }
         if interrupted, record.state == .blocked || record.state == .working { return .idle }
         switch record.state {
@@ -34,8 +35,15 @@ public enum DisplayRules {
         now.timeIntervalSince(transcriptModified) > workingQuietAfter
     }
 
-    public static func shouldSweep(transcriptModified: Date?, now: Date) -> Bool {
+    /// Only idle sessions are removed on the user's schedule. A waiting block is never removed while
+    /// it's shown; hidden records (an abandoned block) still go after a day.
+    public static func shouldSweep(phase: SessionPhase?, transcriptModified: Date?, now: Date, idleAfter: TimeInterval) -> Bool {
         guard let transcriptModified else { return true }
-        return now.timeIntervalSince(transcriptModified) > sweepAfter
+        let silence = now.timeIntervalSince(transcriptModified)
+        switch phase {
+        case .idle: return silence > idleAfter
+        case nil: return silence > sweepAfter
+        default: return false
+        }
     }
 }

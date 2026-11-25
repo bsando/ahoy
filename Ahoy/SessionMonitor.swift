@@ -105,7 +105,7 @@ final class SessionMonitor {
             // open a new session instead.
             guard !updateTitle(record) else { continue }
             let modified = Self.modificationDate(of: record.transcriptPath)
-            if sweep, DisplayRules.shouldSweep(transcriptModified: modified, now: now) {
+            if sweep, DisplayRules.shouldSweep(phase: nil, transcriptModified: modified, now: now, idleAfter: DisplayRules.sweepAfter) {
                 store.delete(record.sessionId)
                 continue
             }

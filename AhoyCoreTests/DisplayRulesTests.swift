@@ -105,7 +105,7 @@ final class DisplayRulesTests: XCTestCase {
     }
 
     func testMissingTranscriptIsSwept() {
-        XCTAssertTrue(DisplayRules.shouldSweep(transcriptModified: nil, now: now))
+        XCTAssertTrue(DisplayRules.shouldSweep(phase: .done, transcriptModified: nil, now: now, idleAfter: 3600))
         XCTAssertNil(DisplayRules.phase(for: record(.done, since: now - 60), now: now,
                                         transcriptModified: nil, movedOn: false, seen: false))
     }
@@ -138,5 +138,27 @@ final class DisplayRulesTests: XCTestCase {
     func testInterruptedWorkingSessionIsIdle() {
         XCTAssertEqual(DisplayRules.phase(for: record(.working, since: now - 10), now: now,
                                           transcriptModified: now, movedOn: true, interrupted: true, seen: false), .idle)
+    }
+
+    func testDoneLifetimeIsAParameter() {
+        let done = record(.done, since: now - 15 * 60)
+        XCTAssertEqual(DisplayRules.phase(for: done, now: now, transcriptModified: now, movedOn: false, seen: false,
+                                          doneLifetime: 600), .idle)
+        XCTAssertEqual(DisplayRules.phase(for: done, now: now, transcriptModified: now, movedOn: false, seen: false,
+                                          doneLifetime: 1800), .done)
+    }
+
+    func testSweepOnlyRemovesIdle() {
+        let silent = now - 2 * 3600
+        XCTAssertTrue(DisplayRules.shouldSweep(phase: .idle, transcriptModified: silent, now: now, idleAfter: 3600))
+        for phase in [SessionPhase.blocked, .working, .done] {
+            XCTAssertFalse(DisplayRules.shouldSweep(phase: phase, transcriptModified: silent, now: now, idleAfter: 3600))
+        }
+        XCTAssertFalse(DisplayRules.shouldSweep(phase: .idle, transcriptModified: now - 600, now: now, idleAfter: 3600))
+    }
+
+    func testHiddenRecordsStillSweptAfterADay() {
+        XCTAssertTrue(DisplayRules.shouldSweep(phase: nil, transcriptModified: now - 25 * 3600, now: now, idleAfter: 3600))
+        XCTAssertFalse(DisplayRules.shouldSweep(phase: nil, transcriptModified: now - 13 * 3600, now: now, idleAfter: 3600))
     }
 }
