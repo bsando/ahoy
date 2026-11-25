@@ -139,4 +139,48 @@ final class EventReducerTests: XCTestCase {
     func testIdleSessionStartsWorkingOnAnyActivity() {
         XCTAssertEqual(written(reduce(ev("PostToolUse", tool: "Read"), record(.idle)))?.state, .working)
     }
+
+    private let wrapUp = "mcp__ccd_turn__wrap_up"
+
+    private func wrapUpEvent(ask: String?) -> HookEvent {
+        HookEvent(sessionId: "s1", transcriptPath: "/t/s1.jsonl", cwd: "/Users/x/dev/botcrew",
+                  hookEventName: "PostToolUse", toolName: wrapUp, ask: ask)
+    }
+
+    func testWrapUpQuestionIsHeldUntilTheTurnEnds() {
+        let r = written(reduce(wrapUpEvent(ask: "Approve the UI design doc?"), record(.working)))
+        XCTAssertEqual(r?.state, .working)
+        XCTAssertEqual(r?.since, earlier)
+        XCTAssertEqual(r?.pendingQuestion, "Approve the UI design doc?")
+    }
+
+    func testTurnEndingWithAQuestionIsBlocked() {
+        var working = record(.working)
+        working.pendingQuestion = "Approve the UI design doc?"
+        let r = written(reduce(ev("Stop"), working))
+        XCTAssertEqual(r?.state, .blocked)
+        XCTAssertEqual(r?.detail, "Approve the UI design doc?")
+        XCTAssertEqual(r?.since, t0)
+        XCTAssertNil(r?.pendingQuestion)
+    }
+
+    func testWrapUpWithoutAQuestionStillEndsDone() {
+        let held = written(reduce(wrapUpEvent(ask: nil), record(.working)))
+        XCTAssertNil(held?.pendingQuestion)
+        XCTAssertEqual(written(reduce(ev("Stop"), held))?.state, .done)
+    }
+
+    func testAnsweringTheQuestionStartsWorking() {
+        let blocked = written(reduce(ev("Stop"), written(reduce(wrapUpEvent(ask: "Ship it?"), record(.working)))))
+        let r = written(reduce(ev("UserPromptSubmit"), blocked))
+        XCTAssertEqual(r?.state, .working)
+        XCTAssertNil(r?.pendingQuestion)
+    }
+
+    func testHookEventDecodesTheWrapUpQuestion() {
+        let json = #"{"session_id":"s1","transcript_path":"/t","cwd":"/c","hook_event_name":"PostToolUse","tool_name":"mcp__ccd_turn__wrap_up","tool_input":{"recap":"r","ask":"Ship it?","actions":[{"label":"Yes"}]},"tool_response":"ok"}"#
+        XCTAssertEqual(HookEvent.decode(Data(json.utf8))?.ask, "Ship it?")
+        let bash = #"{"session_id":"s1","transcript_path":"/t","cwd":"/c","hook_event_name":"PostToolUse","tool_name":"Bash","tool_input":{"command":"ls"}}"#
+        XCTAssertNil(HookEvent.decode(Data(bash.utf8))?.ask)
+    }
 }

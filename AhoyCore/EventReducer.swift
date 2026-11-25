@@ -4,10 +4,16 @@ public enum ReducerAction: Equatable {
     case write(SessionRecord)
     case delete(sessionId: String)
     case ignore
+
+    var record: SessionRecord? {
+        if case .write(let record) = self { return record }
+        return nil
+    }
 }
 
 public enum EventReducer {
     private static let question = "question"
+    private static let wrapUp = "mcp__ccd_turn__wrap_up"
 
     public static func reduce(_ event: HookEvent, existing: SessionRecord?, host: HostInfo, now: Date) -> ReducerAction {
         switch event.hookEventName {
@@ -32,7 +38,17 @@ public enum EventReducer {
                 return .ignore
             }
 
+        // The desktop app's wrap-up tool can end a turn on a question with answer buttons.
+        // The turn is still running here, so the question is held until Stop.
+        case "PostToolUse" where event.toolName == wrapUp:
+            var record = existing ?? transition(event, nil, to: .working, detail: nil, host: host, now: now).record!
+            record.pendingQuestion = event.ask.flatMap { $0.isEmpty ? nil : $0 }
+            return .write(record)
+
         case "Stop":
+            if let pending = existing?.pendingQuestion {
+                return transition(event, existing, to: .blocked, detail: pending, host: host, now: now, blockedTool: wrapUp)
+            }
             return transition(event, existing, to: .done, detail: nil, host: host, now: now)
 
         case "PostToolUse", "PermissionDenied":

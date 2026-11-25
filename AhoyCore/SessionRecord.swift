@@ -45,6 +45,8 @@ public struct SessionRecord: Codable, Equatable {
     public var host: HostInfo
     /// The tool whose prompt blocked the session, so another tool finishing doesn't clear it.
     public var blockedTool: String?
+    /// A question the current turn will end on; the session is blocked on it once the turn stops.
+    public var pendingQuestion: String?
 
     public init(sessionId: String, state: SessionPhase, detail: String?, project: String, cwd: String,
                 transcriptPath: String, since: Date, host: HostInfo, blockedTool: String? = nil) {
