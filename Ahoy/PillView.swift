@@ -23,7 +23,7 @@ struct PillView: View {
     static let maxHeight: CGFloat = 400
 
     private var state: PillState {
-        PillState.from(blocked: monitor.blocked, done: monitor.done, working: monitor.working, idle: monitor.idle,
+        PillState.from(blocked: monitor.flaggedBlocked, done: monitor.flaggedDone, working: monitor.working, idle: monitor.idle,
                        showDots: model.showDots, title: monitor.title)
     }
 

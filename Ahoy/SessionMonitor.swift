@@ -54,6 +54,20 @@ final class SessionMonitor {
         refresh()
     }
 
+    /// Sessions on screen right now, set by `FocusWatcher`.
+    var viewed: Set<String> = [] {
+        didSet { if viewed != oldValue { refresh() } }
+    }
+
+    /// What the notch, bubble and menu bar icon call you to: everything not already on screen.
+    var flaggedBlocked: [SessionRecord] {
+        AhoySettings().ignoreViewed ? ViewedSessions.flagged(blocked, viewed: viewed) : blocked
+    }
+
+    var flaggedDone: [SessionRecord] {
+        AhoySettings().ignoreViewed ? ViewedSessions.flagged(done, viewed: viewed) : done
+    }
+
     var isEmpty: Bool { blocked.isEmpty && done.isEmpty && working.isEmpty && idle.isEmpty }
 
     func title(for record: SessionRecord) -> String {
@@ -86,6 +100,9 @@ final class SessionMonitor {
             if sweep, DisplayRules.shouldSweep(transcriptModified: modified, now: now) {
                 store.delete(record.sessionId)
                 continue
+            }
+            if record.state == .done, viewed.contains(record.sessionId), AhoySettings().ignoreViewed {
+                seen[record.sessionId] = record.since
             }
             let probe = probe(record)
             let phase = DisplayRules.phase(for: record, now: now, transcriptModified: modified,

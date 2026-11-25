@@ -63,9 +63,9 @@ final class NotchController {
     }
 
     private func tapped() {
-        switch PillState.from(blocked: monitor.blocked, done: monitor.done) {
-        case .blocked: if let record = monitor.blocked.first { Jumper.open(record, monitor: monitor) }
-        case .done: if let record = monitor.done.last { Jumper.open(record, monitor: monitor) }
+        switch PillState.from(blocked: monitor.flaggedBlocked, done: monitor.flaggedDone) {
+        case .blocked: if let record = monitor.flaggedBlocked.first { Jumper.open(record, monitor: monitor) }
+        case .done: if let record = monitor.flaggedDone.last { Jumper.open(record, monitor: monitor) }
         case .quiet, .busy: break
         }
     }

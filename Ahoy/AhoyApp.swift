@@ -8,8 +8,8 @@ struct AhoyApp: App {
         MenuBarExtra {
             SessionListView(monitor: appDelegate.monitor)
         } label: {
-            Image(nsImage: MenuBarIcon.image(blocked: appDelegate.monitor.blocked.count,
-                                             done: appDelegate.monitor.done.count))
+            Image(nsImage: MenuBarIcon.image(blocked: appDelegate.monitor.flaggedBlocked.count,
+                                             done: appDelegate.monitor.flaggedDone.count))
         }
         .menuBarExtraStyle(.window)
     }

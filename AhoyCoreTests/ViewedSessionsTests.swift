@@ -60,4 +60,10 @@ final class ViewedSessionsTests: XCTestCase {
         try #"{"title":"x","isArchived":false,"lastFocusedAt":1795636820225}"#.write(to: url, atomically: true, encoding: .utf8)
         XCTAssertEqual(DesktopSession.read(from: url)?.lastFocusedAt, Date(timeIntervalSince1970: 1795636820.225))
     }
+
+    func testFlaggedListsDropOnlyViewed() {
+        let a = record("a", HostInfo()), b = record("b", HostInfo()), c = record("c", HostInfo())
+        XCTAssertEqual(ViewedSessions.flagged([a, b, c], viewed: ["b"]), [a, c])
+        XCTAssertEqual(ViewedSessions.flagged([a], viewed: []), [a])
+    }
 }

@@ -61,7 +61,7 @@ final class PillPanel {
     }
 
     private var quiet: Bool {
-        switch PillState.from(blocked: monitor.blocked, done: monitor.done) {
+        switch PillState.from(blocked: monitor.flaggedBlocked, done: monitor.flaggedDone) {
         case .quiet, .busy: true
         case .done, .blocked: false
         }

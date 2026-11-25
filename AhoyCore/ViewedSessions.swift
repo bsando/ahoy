@@ -47,6 +47,10 @@ public enum ViewedSessions {
         }
     }
 
+    public static func flagged(_ records: [SessionRecord], viewed: Set<String>) -> [SessionRecord] {
+        records.filter { !viewed.contains($0.sessionId) }
+    }
+
     public static func newestFocused(_ focus: [String: Date]) -> String? {
         focus.max { $0.value < $1.value }?.key
     }
