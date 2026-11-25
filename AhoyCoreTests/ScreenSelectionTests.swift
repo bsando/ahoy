@@ -24,4 +24,8 @@ final class ScreenSelectionTests: XCTestCase {
     func testNoScreens() {
         XCTAssertEqual(ScreenChoice.main.screens(from: []), [])
     }
+
+    func testNowhereIsNoScreens() {
+        XCTAssertEqual(ScreenChoice.nowhere.screens(from: [laptop, external]), [])
+    }
 }

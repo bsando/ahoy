@@ -17,6 +17,7 @@ extension ScreenChoice {
         case .every: all
         case .main: Array(all.prefix(1))
         case .notchOnly: all.filter(\.hasNotch)
+        case .nowhere: []
         }
     }
 }
