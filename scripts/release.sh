@@ -45,7 +45,18 @@ grep -q "<string>$PUBLIC_KEY</string>" Ahoy/Info.plist || fail "the keychain's S
 step "Set version $VERSION"
 cp project.yml "${TMPDIR:-/tmp}/ahoy-project.yml.bak"
 COMMITTED=false
-restore() { $COMMITTED || { cp "${TMPDIR:-/tmp}/ahoy-project.yml.bak" project.yml; xcodegen generate -q >/dev/null 2>&1 || true; }; }
+restore() {
+    local code=$?
+    if ! $COMMITTED; then
+        cp "${TMPDIR:-/tmp}/ahoy-project.yml.bak" project.yml
+        xcodegen generate -q >/dev/null 2>&1 || true
+    elif (( code != 0 )); then
+        printf '\nThe release commit and tag v%s exist locally. Finish by hand:\n' "$VERSION" >&2
+        printf '  git push --atomic origin main v%s\n' "$VERSION" >&2
+        printf '  gh release create v%s --repo %s --draft --title "Ahoy %s" --generate-notes %s %s/appcast.xml\n' \
+            "$VERSION" "$REPO" "$VERSION" "$DMG" "$OUT" >&2
+    fi
+}
 trap restore EXIT
 BUILD_NUMBER=$(( $(sed -nE 's/^ *CURRENT_PROJECT_VERSION: *([0-9]+).*/\1/p' project.yml) + 1 ))
 sed -i '' -E "s/^( *MARKETING_VERSION: *).*/\1$VERSION/; s/^( *CURRENT_PROJECT_VERSION: *).*/\1$BUILD_NUMBER/" project.yml
@@ -84,9 +95,10 @@ codesign --verify --deep --strict "$APP"
 
 notarize() {
     local file="$1" result id status
-    result="$(xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait --output-format json)"
-    id="$(plutil -extract id raw - <<<"$result")"
-    status="$(plutil -extract status raw - <<<"$result")"
+    result="$(xcrun notarytool submit "$file" --keychain-profile "$NOTARY_PROFILE" --wait --timeout 30m --output-format json)" || true
+    id="$(plutil -extract id raw - <<<"$result" 2>/dev/null || true)"
+    [[ -n "$id" ]] || fail "notarytool couldn't submit $(basename "$file"): $result"
+    status="$(plutil -extract status raw - <<<"$result" 2>/dev/null || echo unknown)"
     if [[ "$status" != Accepted ]]; then
         xcrun notarytool log "$id" --keychain-profile "$NOTARY_PROFILE" || true
         fail "notarization of $(basename "$file") came back $status"
@@ -134,7 +146,7 @@ step "Commit, tag and push v$VERSION"
 git commit -q project.yml -m "chore: release v$VERSION"
 COMMITTED=true
 git tag "v$VERSION"
-git push -q origin main "v$VERSION"
+git push -q --atomic origin main "v$VERSION"
 
 step "Draft GitHub Release"
 gh release create "v$VERSION" --repo "$REPO" --draft --title "Ahoy $VERSION" --generate-notes "$DMG" "$OUT/appcast.xml"
