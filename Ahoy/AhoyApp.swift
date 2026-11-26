@@ -6,7 +6,7 @@ struct AhoyApp: App {
 
     var body: some Scene {
         MenuBarExtra {
-            SessionListView(monitor: appDelegate.monitor)
+            SessionListView(monitor: appDelegate.monitor, updater: appDelegate.updater)
         } label: {
             Image(nsImage: MenuBarIcon.image(blocked: appDelegate.monitor.flaggedBlocked.count,
                                              done: appDelegate.monitor.flaggedDone.count))
@@ -14,7 +14,7 @@ struct AhoyApp: App {
         .menuBarExtraStyle(.window)
 
         Settings {
-            SettingsView()
+            SettingsView(updater: appDelegate.updater)
         }
     }
 }

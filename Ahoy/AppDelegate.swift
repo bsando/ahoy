@@ -2,6 +2,7 @@ import AppKit
 
 final class AppDelegate: NSObject, NSApplicationDelegate {
     let monitor = SessionMonitor()
+    let updater = Updater()
     var notch: NotchController?
     private var focus: FocusWatcher?
 

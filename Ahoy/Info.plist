@@ -12,5 +12,8 @@
 	<key>NSAppleEventsUsageDescription</key>
 	<string>Ahoy switches to the iTerm2 or Terminal tab of the session you click.</string>
 	<key>LSUIElement</key><true/>
+	<key>SUFeedURL</key><string>https://github.com/bsando/ahoy/releases/latest/download/appcast.xml</string>
+	<key>SUPublicEDKey</key><string>K/r4tzC5nWl98M+/SaCFmhcYEDowXiXcM1EDK0WpVFk=</string>
+	<key>SUEnableAutomaticChecks</key><true/>
 </dict>
 </plist>

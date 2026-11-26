@@ -3,6 +3,7 @@ import AhoyCore
 
 struct SessionListView: View {
     let monitor: SessionMonitor
+    let updater: Updater
     @State private var hookStatus = HookSetup.status()
     @AppStorage("settingsTab") private var settingsTab = "general"
     @Environment(\.openSettings) private var openSettings
@@ -40,6 +41,11 @@ struct SessionListView: View {
         }
         HStack {
             Button("Settings…") { showSettings() }
+            Button("Check for Updates…") {
+                NSApp.activate()
+                updater.checkForUpdates()
+            }
+            .disabled(!updater.canCheckForUpdates)
             Spacer()
             Button("Quit") { NSApp.terminate(nil) }
         }

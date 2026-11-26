@@ -3,11 +3,12 @@ import ServiceManagement
 import AhoyCore
 
 struct SettingsView: View {
+    let updater: Updater
     @AppStorage("settingsTab") private var tab = "general"
 
     var body: some View {
         TabView(selection: $tab) {
-            GeneralTab().tabItem { Label("General", systemImage: "gearshape") }.tag("general")
+            GeneralTab(updater: updater).tabItem { Label("General", systemImage: "gearshape") }.tag("general")
             NotchTab().tabItem { Label("Notch", systemImage: "rectangle.topthird.inset.filled") }.tag("notch")
             SessionsTab().tabItem { Label("Sessions", systemImage: "list.bullet") }.tag("sessions")
             ClaudeCodeTab().tabItem { Label("Claude Code", systemImage: "terminal") }.tag("claudeCode")
@@ -17,6 +18,7 @@ struct SettingsView: View {
 }
 
 private struct GeneralTab: View {
+    @Bindable var updater: Updater
     @AppStorage(AhoySettings.nameByKey) private var nameBy = NameBy.title
     @State private var openAtLogin = LoginItem.isEnabled
     @State private var loginProblem: String?
@@ -44,6 +46,12 @@ private struct GeneralTab: View {
                     Text("Folder name").tag(NameBy.folder)
                     Text("Both").tag(NameBy.both)
                 }
+            }
+            Section {
+                LabeledContent("Ahoy", value: Updater.version)
+                Toggle("Automatically check for updates", isOn: $updater.automaticallyChecks)
+                Button("Check for Updates…") { updater.checkForUpdates() }
+                    .disabled(!updater.canCheckForUpdates)
             }
         }
         .formStyle(.grouped)
