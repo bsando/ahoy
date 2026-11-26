@@ -25,6 +25,7 @@ targets:
     settings:
       base:
         ENABLE_HARDENED_RUNTIME: YES
+        SKIP_INSTALL: YES
   Ahoy:
     type: application
     platform: macOS
