@@ -48,9 +48,11 @@ final class SessionMonitor {
     /// Demo mode shows `DemoSessions` and never reads, writes or deletes hook records.
     private(set) var isDemo: Bool
 
-    init(demo: Bool) {
+    /// `playsTimeline` false leaves a demo monitor still, for a caller that sets each stage itself.
+    init(demo: Bool, playsTimeline: Bool = true) {
         isDemo = demo
         if demo {
+            guard playsTimeline else { return }
             let started = Date()
             let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
                 let now = Date()
