@@ -5,9 +5,8 @@ import AhoyCore
 /// empty, a question, a finished session, hovering open the list, and clicking through to the session.
 struct WelcomeAnimation: View {
     private static let screen = CGSize(width: 700, height: 270)
-    /// The window's width over the make-believe screen's; the README render uses 1.
-    var scale: CGFloat = 534.0 / 700
-    var cornerRadius: CGFloat = 10
+    private let scale: CGFloat = 534.0 / 700
+    private let cornerRadius: CGFloat = 10
     private static let notchSize = CGSize(width: 185, height: 32)
     private static let cursorStart = CGPoint(x: 640, y: 250)
     private static let cursorOnNotch = CGPoint(x: 362, y: 22)

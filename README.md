@@ -3,7 +3,7 @@
 When a Claude Code session needs you or finishes, Ahoy shows it in the notch.
 Click it to jump straight to that session, in the Claude app, Terminal, iTerm or VS Code.
 
-![Ahoy in the notch: a session asks a question, another finishes, hovering opens the list, and a click jumps to the session](.github/readme/notch.gif)
+![Ahoy in the notch: sessions in Terminal, iTerm, VS Code and the Claude app finish or ask questions; hovering opens the list, and clicks jump to each session](.github/readme/notch.gif)
 
 ## Install
 
