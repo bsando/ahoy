@@ -11,6 +11,12 @@ Click it to jump straight to that session, in the Claude app, Terminal, iTerm or
 2. Open it and drag Ahoy into Applications.
 3. Open Ahoy. The welcome window connects it to Claude Code; you'll see the exact change before anything is written.
 
+Or with [Homebrew](https://brew.sh):
+
+```bash
+brew install --cask bsando/tap/ahoy-app
+```
+
 Needs macOS 14 or later. Ahoy is signed and notarized, and updates itself.
 
 ## What it shows
@@ -59,7 +65,7 @@ xcodebuild -project Ahoy.xcodeproj -scheme Ahoy -destination 'platform=macOS' te
 
 Open `Ahoy.xcodeproj` in Xcode to run it. `AhoyCore` holds the logic and its tests; `ahoy-hook` is the small tool Claude Code runs; `Ahoy` is the app.
 
-Maintainers release with `scripts/release.sh <version>`, which needs a Developer ID certificate, a `notarytool` profile, the Sparkle signing key and `create-dmg`.
+Maintainers release with `scripts/release.sh <version>`, which needs a Developer ID certificate, a `notarytool` profile, the Sparkle signing key and `create-dmg`. After publishing the release, `scripts/bump-cask.sh <version>` points the Homebrew cask at it.
 
 ## Licence
 
