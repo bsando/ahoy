@@ -5,7 +5,9 @@ import AhoyCore
 /// empty, a question, a finished session, hovering open the list, and clicking through to the session.
 struct WelcomeAnimation: View {
     private static let screen = CGSize(width: 700, height: 270)
-    private static let scale: CGFloat = 534.0 / 700
+    /// The window's width over the make-believe screen's; the README render uses 1.
+    var scale: CGFloat = 534.0 / 700
+    var cornerRadius: CGFloat = 10
     private static let notchSize = CGSize(width: 185, height: 32)
     private static let cursorStart = CGPoint(x: 640, y: 250)
     private static let cursorOnNotch = CGPoint(x: 362, y: 22)
@@ -47,9 +49,9 @@ struct WelcomeAnimation: View {
                 .opacity(cursorShown ? 1 : 0)
         }
         .frame(width: Self.screen.width, height: Self.screen.height)
-        .scaleEffect(Self.scale)
-        .frame(width: Self.screen.width * Self.scale, height: Self.screen.height * Self.scale)
-        .clipShape(UnevenRoundedRectangle(topLeadingRadius: 10, topTrailingRadius: 10))
+        .scaleEffect(scale)
+        .frame(width: Self.screen.width * scale, height: Self.screen.height * scale)
+        .clipShape(UnevenRoundedRectangle(topLeadingRadius: cornerRadius, topTrailingRadius: cornerRadius))
         .allowsHitTesting(false)
         .task { await loop() }
     }

@@ -22,3 +22,17 @@ final class WelcomeWindow: NSWindowController {
         window?.orderFrontRegardless()
     }
 }
+
+/// The README's GIF is recorded from this: the welcome tour alone, full size, so no real screen is shown.
+/// Opened with `-AhoyTour YES`.
+final class TourWindow: NSWindowController {
+    convenience init() {
+        let panel = NSPanel(contentRect: NSRect(x: 0, y: 0, width: 700, height: 270), styleMask: [.borderless, .nonactivatingPanel],
+                            backing: .buffered, defer: false)
+        panel.level = .screenSaver
+        panel.isReleasedWhenClosed = false
+        panel.contentView = NSHostingView(rootView: WelcomeAnimation(scale: 1, cornerRadius: 0))
+        panel.center()
+        self.init(window: panel)
+    }
+}
