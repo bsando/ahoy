@@ -61,16 +61,26 @@ struct SessionSections: View {
 }
 
 /// A working session's dot: a slow glow, calmer than the blocked pulse.
+/// Driven by a clock rather than a repeating animation, which would also repeat any layout change
+/// made in the same moment, such as the menu bar window opening.
 struct BreathingDot: View {
     let color: Color
-    @State private var inhale = false
 
     var body: some View {
-        Circle()
-            .fill(color)
-            .frame(width: 7, height: 7)
-            .shadow(color: color.opacity(inhale ? 0.9 : 0), radius: inhale ? 4 : 0)
-            .scaleEffect(inhale ? 1.15 : 0.9)
-            .onAppear { withAnimation(.easeInOut(duration: 1.6).repeatForever()) { inhale = true } }
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            let inhale = Breath.level(at: context.date, period: 3.2)
+            Circle()
+                .fill(color)
+                .frame(width: 7, height: 7)
+                .shadow(color: color.opacity(0.9 * inhale), radius: 4 * inhale)
+                .scaleEffect(0.9 + 0.25 * inhale)
+        }
+    }
+}
+
+enum Breath {
+    /// 0 to 1 and back, eased, once per `period` seconds.
+    static func level(at date: Date, period: Double) -> Double {
+        (1 - cos(date.timeIntervalSinceReferenceDate * 2 * .pi / period)) / 2
     }
 }

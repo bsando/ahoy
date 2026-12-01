@@ -176,14 +176,14 @@ private struct MenuMaterial: NSViewRepresentable {
 
 private struct PulseDot: View {
     var glow = false
-    @State private var bright = false
     var body: some View {
         let orange = Color(nsColor: MenuBarIcon.orange)
-        Circle()
-            .fill(orange)
-            .frame(width: 8, height: 8)
-            .shadow(color: orange, radius: glow ? 4 : 0)
-            .opacity(bright ? 1 : 0.35)
-            .onAppear { withAnimation(.easeInOut(duration: 0.9).repeatForever()) { bright = true } }
+        TimelineView(.animation(minimumInterval: 1 / 30)) { context in
+            Circle()
+                .fill(orange)
+                .frame(width: 8, height: 8)
+                .shadow(color: orange, radius: glow ? 4 : 0)
+                .opacity(0.35 + 0.65 * Breath.level(at: context.date, period: 1.8))
+        }
     }
 }
