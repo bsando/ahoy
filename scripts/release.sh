@@ -30,6 +30,7 @@ if ! $DRY_RUN; then
     git rev-parse -q --verify "refs/tags/v$VERSION" >/dev/null && fail "tag v$VERSION already exists"
     gh auth status >/dev/null 2>&1 || fail "gh isn't signed in (gh auth login)"
 fi
+command -v create-dmg >/dev/null || fail "create-dmg isn't installed (brew install create-dmg)"
 IDENTITY_LINE="$(security find-identity -v -p codesigning | grep 'Developer ID Application' | head -1 || true)"
 [[ -n "$IDENTITY_LINE" ]] || fail "no Developer ID Application certificate in the keychain (Xcode → Settings → Accounts → Manage Certificates)"
 TEAM_ID="$(sed -E 's/.*\(([A-Z0-9]{10})\)".*/\1/' <<<"$IDENTITY_LINE")"
@@ -115,8 +116,10 @@ step "Build the DMG"
 STAGE="$OUT/dmg"
 mkdir -p "$STAGE"
 ditto "$APP" "$STAGE/Ahoy.app"
-ln -s /Applications "$STAGE/Applications"
-hdiutil create -quiet -volname Ahoy -srcfolder "$STAGE" -format UDZO "$DMG"
+create-dmg --volname Ahoy --background scripts/dmg/background.tiff \
+    --window-pos 200 140 --window-size 660 400 --icon-size 128 \
+    --icon Ahoy.app 170 160 --hide-extension Ahoy.app --app-drop-link 490 160 \
+    "$DMG" "$STAGE" >"$OUT/dmg.log" 2>&1 || { tail -20 "$OUT/dmg.log"; fail "create-dmg failed (log: $OUT/dmg.log)"; }
 rm -rf "$STAGE"
 codesign --sign "Developer ID Application" --timestamp "$DMG"
 
