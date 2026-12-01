@@ -68,6 +68,8 @@ public struct SettingsFile {
         let destination = try target()
         // The file can hold tokens; keep its permissions (0600 for a new file) instead of the umask default.
         let mode = (try? FileManager.default.attributesOfItem(atPath: destination.path))?[.posixPermissions] as? NSNumber ?? 0o600
+        // Someone who has never run Claude Code has no ~/.claude yet.
+        try FileManager.default.createDirectory(at: destination.deletingLastPathComponent(), withIntermediateDirectories: true)
         let temp = destination.deletingLastPathComponent().appendingPathComponent(".settings.\(UUID().uuidString).tmp")
         try data.write(to: temp)
         try FileManager.default.setAttributes([.posixPermissions: mode], ofItemAtPath: temp.path)

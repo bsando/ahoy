@@ -9,9 +9,8 @@ enum HookSetup {
 
     /// A downloaded app can run from a temporary location, which would leave hooks pointing nowhere.
     static var isInApplications: Bool {
-        let path = Bundle.main.bundlePath
-        let home = FileManager.default.homeDirectoryForCurrentUser.path
-        return path.hasPrefix("/Applications/") || path.hasPrefix(home + "/Applications/")
+        InstallLocation.isApplications(bundlePath: Bundle.main.bundlePath,
+                                       home: FileManager.default.homeDirectoryForCurrentUser.path)
     }
 
     static func status() -> HookInstaller.Status {
@@ -23,7 +22,7 @@ enum HookSetup {
         NSApp.activate(ignoringOtherApps: true)
         guard isInApplications else {
             alert("Move Ahoy to Applications first",
-                  "Ahoy installs hooks that point at its own location, so it needs to live in /Applications or ~/Applications.")
+                  "Quit Ahoy, drag it into your Applications folder in Finder, then open it from there.")
             return
         }
         let confirm = NSAlert()
