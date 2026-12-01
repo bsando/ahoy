@@ -25,18 +25,21 @@ Hover over the notch to see every session. On a screen without a notch, Ahoy sho
 
 ## What it changes on your Mac
 
-- **`~/.claude/settings.json`**: Ahoy adds one hook entry per Claude Code event it listens to. Your other settings and hooks are left alone, and the file is backed up first. Remove them any time in Settings › Claude Code.
-- **Session files**: the hook writes a small status file per session to `~/Library/Application Support/Ahoy/`. Ahoy also reads session transcripts on your Mac to name sessions and notice when one moves on. Nothing leaves your Mac.
+- **`~/.claude/settings.json`**: Ahoy adds one hook entry per Claude Code event it listens to. Your other settings and hooks are left alone, and the file is backed up first, to `~/Library/Application Support/Ahoy/`. Remove them any time in Settings › Claude Code.
+- **Session files**: the hook writes a small status file per session to `~/Library/Application Support/Ahoy/sessions/`. Ahoy also reads session transcripts, and the Claude app's own session list, on your Mac to name sessions and notice when one moves on. Nothing leaves your Mac.
+- **Terminal and iTerm**: the first time it needs to, macOS asks whether Ahoy may control Terminal or iTerm. That's how Ahoy finds the right tab to jump to, and tells which session you're already looking at.
 - **Network**: Ahoy only goes online to check GitHub for updates, which you can turn off in Settings.
 
 ## Settings
 
 Open Settings from the Ahoy menu bar icon. You can choose:
 
+- whether Ahoy opens at login, and checks for updates automatically;
 - which screens show Ahoy, or the menu bar icon only;
+- whether working sessions show as dots while nothing needs you;
 - whether sessions are named by title, folder, or both;
 - which session a click opens, and whether hovering marks done sessions as seen;
-- not to flag the session you're already looking at;
+- not to flag the session you're already looking at, and whether VS Code being in front counts;
 - how long done sessions stay green, and when idle sessions are cleared;
 - whether working and idle sessions appear, and whether times are shown.
 
@@ -44,6 +47,7 @@ Open Settings from the Ahoy menu bar icon. You can choose:
 
 1. Settings › Claude Code › **Remove**, to take Ahoy's hooks out of `~/.claude/settings.json`.
 2. Quit Ahoy and move it to the Trash.
+3. Delete `~/Library/Application Support/Ahoy` to remove its session files and settings backups.
 
 ## Build from source
 

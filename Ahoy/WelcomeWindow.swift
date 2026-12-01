@@ -1,7 +1,7 @@
 import AppKit
 import SwiftUI
 
-final class WelcomeWindow: NSWindowController {
+final class WelcomeWindow: NSWindowController, NSWindowDelegate {
     convenience init() {
         let window = NSWindow(contentRect: .zero, styleMask: [.titled, .closable, .fullSizeContentView],
                               backing: .buffered, defer: false)
@@ -12,6 +12,13 @@ final class WelcomeWindow: NSWindowController {
         window.contentView = NSHostingView(rootView: WelcomeView { [weak window] in window?.close() })
         window.setContentSize(window.contentView?.fittingSize ?? .zero)
         window.center()
+        window.delegate = self
+    }
+
+    /// The window outlives being closed, and its view would keep animating unseen; dropping the
+    /// view cancels the tour.
+    func windowWillClose(_ notification: Notification) {
+        window?.contentView = nil
     }
 
     func present() {
