@@ -45,13 +45,37 @@ final class SessionMonitor {
     /// anything that matters was written after `since`, which is recent.
     private static let probeWindow: UInt64 = 256 * 1024
 
-    init() {
+    /// Demo mode shows `DemoSessions` and never reads, writes or deletes hook records.
+    private(set) var isDemo: Bool
+
+    init(demo: Bool) {
+        isDemo = demo
+        if demo {
+            let started = Date()
+            let timer = Timer(timeInterval: 0.5, repeats: true) { [weak self] _ in
+                let now = Date()
+                self?.showDemo(DemoSessions.timeline(elapsed: now.timeIntervalSince(started), now: now))
+            }
+            RunLoop.main.add(timer, forMode: .common)
+            self.timer = timer
+            return
+        }
         try? FileManager.default.createDirectory(at: store.directory, withIntermediateDirectories: true)
         watchFolder()
         let timer = Timer(timeInterval: 2, repeats: true) { [weak self] _ in self?.refresh() }
         RunLoop.main.add(timer, forMode: .common)
         self.timer = timer
         refresh()
+    }
+
+    func showDemo(_ records: [SessionRecord]) {
+        let sorted = records.sorted { $0.since < $1.since }
+        let next = (sorted.filter { $0.state == .blocked }, sorted.filter { $0.state == .done },
+                    sorted.filter { $0.state == .working })
+        // Assigning equal values still notifies observers, and this runs twice a second.
+        if blocked != next.0 { blocked = next.0 }
+        if done != next.1 { done = next.1 }
+        if working != next.2 { working = next.2 }
     }
 
     /// Sessions on screen right now, set by `FocusWatcher`.
@@ -115,6 +139,7 @@ final class SessionMonitor {
     }
 
     func refresh() {
+        guard !isDemo else { return }
         let now = Date()
         let settings = AhoySettings()
         // Often enough to honour the shortest "remove inactive sessions" choice of an hour.

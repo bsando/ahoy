@@ -9,7 +9,8 @@ enum Jumper {
 
     static func open(_ record: SessionRecord, monitor: SessionMonitor) {
         monitor.markSeen(record.sessionId)
-        let steps = JumpPlanner.steps(for: record.host)
+        // Demo sessions have nowhere to go; bringing Terminal forward stands in for the jump in recordings.
+        let steps = monitor.isDemo ? [JumpStep.activate(bundleId: "com.apple.Terminal")] : JumpPlanner.steps(for: record.host)
         queue.async {
             for step in steps { run(step) }
         }
