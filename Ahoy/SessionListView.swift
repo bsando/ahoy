@@ -21,7 +21,7 @@ struct SessionListView: View {
             footer
         }
         .padding(12)
-        .frame(width: 300)
+        .frame(width: 320)
         .onAppear { hookStatus = HookSetup.status() }
         // Marked seen on close, not open, so the done sessions are visible while the list is up.
         .onDisappear { monitor.markAllDoneSeen() }
